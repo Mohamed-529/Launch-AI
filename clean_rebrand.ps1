@@ -18,7 +18,21 @@ function Resolve-RepoRoot {
 }
 
 $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-$RepoRoot = Resolve-RepoRoot -StartDir $ScriptDir
+$DetectedRoot = Resolve-RepoRoot -StartDir $ScriptDir
+# If nested inside a wrapper directory (e.g. Citylyst-main), flatten frontend/ and backend/ to root
+if ($DetectedRoot -ne (Resolve-Path $ScriptDir).Path) {
+    $WrapperDir = $DetectedRoot
+    $RepoRoot = (Resolve-Path $ScriptDir).Path
+    Get-ChildItem -Path $WrapperDir -Force | ForEach-Object {
+        $dest = Join-Path $RepoRoot $_.Name
+        if (Test-Path $dest) { Remove-Item -Path $dest -Recurse -Force }
+        Move-Item -Path $_.FullName -Destination $dest
+    }
+    Remove-Item -Path $WrapperDir -Recurse -Force
+    Write-Host "Flattened wrapper directory into root frontend/ and backend/ at: $RepoRoot" -ForegroundColor Cyan
+} else {
+    $RepoRoot = $DetectedRoot
+}
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 function Write-Utf8File {
@@ -160,8 +174,9 @@ Write-Utf8File -RelativePath "README.md" -Content @'
 
 **An auditable spatial AI commercial site-selection & business viability platform for Indian metros — turning open geospatial data, spatial statistics, and grounded tool-calling agents into stress-tested launch plans across Chennai, Bengaluru, Hyderabad, and Delhi.**
 
-[![Spatial Unit](https://img.shields.io/badge/Uber_H3_Res--9-175m_Hexagons-2563EB?style=for-the-badge)](#spatial-statistics--validation)
+[![Spatial Unit](https://img.shields.io/badge/Uber_H3_Res--9-175m_Hexagons-2563EB?style=for-the-badge)](#project-structure)
 [![Indian Metros](https://img.shields.io/badge/Metros-Chennai_%7C_Bengaluru_%7C_Hyderabad_%7C_Delhi-E85A2A?style=for-the-badge)](#covered-indian-metros)
+[![Currency](https://img.shields.io/badge/Currency-INR_%E2%82%B9_(Lakhs_%2F_Crores)-111827?style=for-the-badge)](#16-scored-indian-msme-categories-nic-2008)
 [![Open Data](https://img.shields.io/badge/Data-100%25_Open_Licensed-4B5563?style=for-the-badge)](#open-data-sources--licenses)
 [![License: MIT](https://img.shields.io/badge/License-MIT-6B7280?style=for-the-badge)](LICENSE)
 
@@ -171,7 +186,26 @@ Write-Utf8File -RelativePath "README.md" -Content @'
 
 ## Overview
 
-Every demand score, 12-peer locality comparison, Indian compliance rule (**NIC 2008**, **Udyam**, **FSSAI**, **State Drug Licence**, **CMDA / BDA / HMDA / DDA** zoning), field-survey recalculation, and INR break-even stress test in **LaunchGrid** is computed deterministically by auditable geospatial and financial tools.
+**LaunchGrid** helps Indian MSME founders, franchisors, and local operators decide *what* to open and *where* to open it before signing a commercial lease. Every demand score, 12-peer locality comparison, Indian compliance rule (**NIC 2008**, **Udyam Registration**, **FSSAI**, **State Drug Licence Form 20/21**, **CMDA / BDA / HMDA / DDA** zoning), field-survey recalculation, and INR (`₹`) break-even stress test is computed deterministically by auditable geospatial and financial tools.
+
+## Project Structure
+
+```text
+.
+├── frontend/               # Next.js 15 + React 19 + MapLibre GL + deck.gl workspace (port 3000)
+│   ├── src/app/            # Landing, Explore map workbench, Methodology, Blueprint, Playground
+│   ├── src/components/     # Interactive H3 hex map, agent timeline, break-even & blueprint tools
+│   ├── src/lib/            # Indian metro fixtures, INR Lakhs/Crores formatting, calibration & tests
+│   └── src/types/          # LaunchGrid TypeScript & Zod schemas
+├── backend/                # FastAPI runtime, spatial data pipeline, and grounded AI agent (port 8000)
+│   ├── app/                # Deterministic scoring engine, business plan math, SSE agent & advisor
+│   ├── configs/            # Chennai, Bengaluru, Hyderabad, Delhi configs, NIC 2008 MSME catalog
+│   ├── pipeline/           # Overture, OSM, HRSL, H3 res-9 grid, spatial CV & artifact export
+│   └── tests/              # Unit & API tests
+├── package.json            # Root workspace scripts (dev, build, start, lint, test)
+├── .env.example            # Environment variable template (API URLs & LLM providers)
+└── LICENSE                 # MIT License
+```
 
 ## Covered Indian Metros
 
@@ -184,7 +218,7 @@ Every demand score, 12-peer locality comparison, Indian compliance rule (**NIC 2
 
 ## Four Decision Modes
 
-1. **Find Ideas (`recommend`)**: *"₹10L in Chennai — what should I open?"* — Scores affordable MSME categories across eligible high-demand hexagons using the 7-factor Opportunity Index and lists oversaturated zones separately.
+1. **Find Ideas (`recommend`)**: *"₹10L in Chennai — what should I open?"* — Scores affordable MSME categories across eligible high-demand hexagons using the 7-factor Opportunity Index and flags oversaturated zones separately.
 2. **Find a Spot (`find_location`)**: *"Where should I open a pharmacy or café?"* — Renders the 2D/3D H3 demand and supply-gap layer across a chosen Indian metro.
 3. **Check My Spot (`inspect_point`)**: *"I already have a shopfront in Adyar — what fits?"* — Resolves any clicked point or searched locality to its H3 res-9 hexagon and evaluates all 16 MSME categories (with ₹0 rent when you own the premises).
 4. **Service Deserts (`service_desert`)**: Isolates dense residential catchments with zero mapped pharmacies, laundries, workshops, or clinics.
@@ -212,19 +246,51 @@ Every demand score, 12-peer locality comparison, Indian compliance rule (**NIC 2
 
 ## Getting Started
 
+### Frontend (`frontend/` — port 3000)
+
 ```bash
-# 1. Backend API (port 8000)
-cd backend
-uv sync
-uv run uvicorn app.main:app --reload --reload-dir app
+# From the repository root:
+npm install
+npm run dev
 
-# Build regional artifacts (optional)
-uv run launchgrid-pipeline run --region chennai --steps all
-
-# 2. Frontend workspace (port 3000)
+# Or directly inside frontend/:
 cd frontend
 npm install
 npm run dev
+```
+
+Useful frontend commands:
+
+```bash
+npm run test     # Run 142 unit tests (INR formatting, calibration, intent, map math)
+npm run lint     # ESLint checks
+npm run build    # Production Next.js build
+```
+
+### Backend (`backend/` — port 8000)
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload --reload-dir app
+```
+
+Build regional geospatial artifacts (optional — the frontend includes built-in Indian metro demo data out of the box):
+
+```bash
+cd backend
+uv run launchgrid-pipeline validate
+uv run launchgrid-pipeline run --region chennai --steps all
+uv run launchgrid-pipeline run --region bengaluru --steps all
+uv run launchgrid-pipeline run --region hyderabad --steps all
+uv run launchgrid-pipeline run --region delhi --steps all
+```
+
+Run backend tests:
+
+```bash
+cd backend
+uv run pytest
 ```
 
 ## Open Data Sources & Licenses
