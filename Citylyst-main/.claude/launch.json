@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "citylyst-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "frontend"],
+      "port": 3000
+    },
+    {
+      "name": "citylyst-backend",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "--directory", "backend", "uvicorn", "app.main:app", "--port", "8000", "--reload", "--reload-dir", "app"],
+      "port": 8000
+    },
+    {
+      "name": "citylyst-backend-8010",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set CORS_ORIGINS=http://localhost:3010&& uv run --directory backend uvicorn app.main:app --port 8010"],
+      "port": 8010
+    },
+    {
+      "name": "citylyst-frontend-live-3010",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set NEXT_PUBLIC_DATA_MODE=live&& set NEXT_PUBLIC_API_BASE_URL=http://localhost:8010&& npm run dev --prefix frontend -- --port 3010"],
+      "port": 3010
+    }
+  ]
+}

@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Citylyst — "Urban Blueprint" design tokens
+   Source of truth: docs/frontend-plan.md §2
+   ------------------------------------------------------------------ */
+:root {
+  /* Drafting paper surfaces */
+  --bg-canvas: #f6f4ef;
+  --bg-surface: #fdfcfa;
+  --bg-subtle: #edeae2;
+
+  /* Hairlines */
+  --border-hairline: #d8d3c8;
+  --border-strong: #1a1917;
+
+  /* Ink */
+  --ink-primary: #161513;
+  --ink-secondary: #57534e;
+  /* Plan value was #8A847A (3.4:1 on canvas). Darkened so 10–11px technical
+     labels pass WCAG AA (5.2:1 on canvas, 4.8:1 on subtle). */
+  --ink-muted: #6b655c;
+  /* The original muted tone survives for non-text decoration only. */
+  --ink-faint: #8a847a;
+
+  /* Signal orange */
+  --signal-orange: #e85a2a;
+  --signal-orange-dark: #c9461b;
+  --signal-orange-soft: #fdece6;
+  /* Orange as *text* needs the deep end of the ramp to reach AA (5.7:1). */
+  --signal-orange-text: #b8370e;
+
+  /* Data + status */
+  --blueprint-blue: #2457c5;
+  --status-fit: #16794f;
+  --status-warn: #b86e00;
+  --status-warn-text: #8a5300;
+  --status-avoid: #b83227;
+
+  --grid-line: rgba(22, 21, 19, 0.045);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-strong: var(--border-strong);
+  --color-ink: var(--ink-primary);
+  --color-ink-2: var(--ink-secondary);
+  --color-ink-3: var(--ink-muted);
+  --color-faint: var(--ink-faint);
+  --color-signal: var(--signal-orange);
+  --color-signal-dark: var(--signal-orange-dark);
+  --color-signal-soft: var(--signal-orange-soft);
+  --color-signal-text: var(--signal-orange-text);
+  --color-blueprint: var(--blueprint-blue);
+  --color-fit: var(--status-fit);
+  --color-warn: var(--status-warn);
+  --color-warn-text: var(--status-warn-text);
+  --color-avoid: var(--status-avoid);
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --ease-bp: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-float: 0 2px 12px rgba(22, 21, 19, 0.08);
+  --radius-bp: 3px;
+}
+
+/* ------------------------------------------------------------------ base */
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  /* Drafting-paper grain: ink-tinted fractal noise at ~4% alpha. */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.08 0 0 0 0 0.07 0 0 0 0.05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--signal-orange);
+  color: var(--ink-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blueprint-blue);
+  outline-offset: 2px;
+}
+
+button,
+[role="button"],
+summary,
+label[for],
+select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------- utilities */
+@utility mono-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility bp-grid {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hairline) transparent;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------- range sliders */
+input[type="range"].bp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].bp-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    var(--ink-primary) var(--fill, 50%),
+    var(--border-hairline) var(--fill, 50%)
+  );
+}
+input[type="range"].bp-range::-moz-range-track {
+  height: 2px;
+  background: var(--border-hairline);
+}
+input[type="range"].bp-range::-moz-range-progress {
+  height: 2px;
+  background: var(--ink-primary);
+}
+input[type="range"].bp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 2px;
+  background: var(--signal-orange);
+  border: 1px solid var(--border-strong);
+}
+input[type="range"].bp-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--signal-orange);
+  border: 1px solid var(--border-strong);
+}
+input[type="range"].bp-range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------- MapLibre chrome */
+.maplibregl-map {
+  font-family: var(--font-mono);
+  background: #f3f1ec;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl-attrib {
+  background: rgba(253, 252, 250, 0.92);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--ink-secondary);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--ink-secondary);
+}
+.maplibregl-ctrl-group {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}
+.maplibregl-marker {
+  will-change: transform;
+}
+
+/* ---------------------------------------------------------------- motion */
+@keyframes bp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.bp-pulse {
+  animation: bp-pulse 1.1s var(--ease-bp) infinite;
+}
+
+@keyframes bp-draw {
+  from {
+    stroke-dashoffset: var(--dash, 200);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.bp-draw {
+  stroke-dasharray: var(--dash, 200);
+  animation: bp-draw 700ms var(--ease-bp) both;
+}
+
+/* One-shot entrances. Both end on `transform: none`, so they leave hover transforms alone. */
+@keyframes bp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.bp-fade-up {
+  animation: bp-fade-up 200ms var(--ease-bp) both;
+}
+
+@keyframes bp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.bp-pop {
+  animation: bp-pop 220ms var(--ease-bp) both;
+}
+
+/* Giant architectural outline-fade footer wordmark */
+.footer-wordmark {
+  display: inline-block;
+  padding-inline: 0.08em;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.03em;
+  line-height: 0.96;
+  color: transparent;
+  background-image: linear-gradient(
+    180deg,
+    rgba(22, 21, 19, 0.085) 0%,
+    rgba(22, 21, 19, 0.042) 55%,
+    rgba(22, 21, 19, 0.01) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1.5px rgba(22, 21, 19, 0.14);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 65%, rgba(0, 0, 0, 0.15) 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 65%, rgba(0, 0, 0, 0.15) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ----------------------------------------------------------- print PDF */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #161513 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .bp-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .bp-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

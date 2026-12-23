@@ -1,0 +1,14 @@
+# Used by `railway up --no-gitignore` from backend/: upload the code plus data/processed/*/api, nothing else.
+.env
+.env.*
+!.env.example
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+notebooks/
+tests/
+data/raw/
+data/interim/
+data/processed/*/audit/

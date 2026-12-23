@@ -1,0 +1,102 @@
+# Open data sources. Every entry ends up as a SourceCitation on the cards that use it.
+# `version` is pinned so a pipeline run is reproducible; bump it on purpose, never silently.
+
+overture_places:
+  name: Overture Maps Places
+  provides: Existing businesses and points of interest
+  license: CDLA Permissive 2.0
+  url: https://overturemaps.org
+  version: "2026-11-18.0"
+  s3_path: s3://overturemaps-us-west-2/release/{version}/theme=places/type=place/*
+  s3_region: us-west-2
+
+overture_buildings:
+  name: Overture Maps Buildings
+  provides: Building footprints
+  license: ODbL 1.0
+  url: https://overturemaps.org
+  version: "2026-11-18.0"
+  s3_path: s3://overturemaps-us-west-2/release/{version}/theme=buildings/type=building/*
+  s3_region: us-west-2
+
+foursquare_os_places:
+  name: Foursquare OS Places
+  provides: Existing businesses and points of interest, including closure dates
+  license: Apache 2.0
+  url: https://huggingface.co/datasets/foursquare/fsq-os-places
+  version: latest
+  access: Gated Hugging Face dataset. Accept the terms with a free account and set HF_TOKEN.
+
+osm:
+  name: OpenStreetMap (Geofabrik Java extract)
+  provides: Businesses, demand anchors, road network, land use
+  license: ODbL 1.0
+  url: https://download.geofabrik.de/asia/indonesia/java.html
+  download_url: https://download.geofabrik.de/asia/indonesia/java/java-latest.osm.pbf
+  version: latest
+
+cod_ab:
+  name: OCHA COD-AB Indonesia (source BPS)
+  provides: Regency/city, kecamatan and desa/kelurahan boundaries with BPS codes
+  license: CC BY-IGO
+  url: https://data.humdata.org/dataset/cod-ab-idn
+  download_url: https://data.humdata.org/dataset/84a1d98a-790b-4d66-9d14-bbfa48500802/resource/c740a308-0a63-46d6-ab15-b041e62eff58/download/idn_admin_boundaries.gdb.zip
+  version: "2020-04-01 (v01)"
+
+cod_ps:
+  name: OCHA COD-PS Indonesia (source BPS)
+  provides: Regency/city population totals used to calibrate the population grid
+  license: Public statistics (BPS) via OCHA
+  url: https://data.humdata.org/dataset/cod-ps-idn
+  download_url: https://data.humdata.org/dataset/7e00297b-7b5b-4a98-932d-509f298fd8a8/resource/8f6f09d2-95f7-42dc-b6f1-aead319607f3/download/idn_admpop_adm2_2020_v3.csv
+  version: "2020 (v3)"
+
+bps_projection:
+  name: BPS population projection 2025 (via Databoks)
+  provides: Regency/city population totals used to calibrate the population grid
+  license: Public statistics (BPS)
+  url: https://databoks.katadata.co.id/en/demographics/statistics/6840369d662c7/population-projection-of-east-java-in-2025
+  version: "2025"
+
+hrsl:
+  name: Meta High Resolution Settlement Layer (Data for Good)
+  provides: 30 m population grid with youth, elderly, under-five, women and men layers
+  license: CC BY 4.0
+  url: https://dataforgood.facebook.com/dfg/tools/high-resolution-population-density-maps
+  version: "latest COG (2020 population; no longer updated by Meta)"
+
+ghsl:
+  name: GHSL GHS-POP and GHS-BUILT-S (JRC, European Commission)
+  provides: Population and built-up surface per 3 arc-second cell, epochs 2015–2030
+  license: CC BY 4.0
+  url: https://human-settlement.emergency.copernicus.eu
+  version: R2023A
+
+worldcover:
+  name: ESA WorldCover
+  provides: 10 m land cover (cropland, trees, built-up, water)
+  license: CC BY 4.0
+  url: https://esa-worldcover.org
+  version: v200 (2021)
+
+rwi:
+  name: Meta Relative Wealth Index
+  provides: Relative wealth estimate per ~2.4 km grid point
+  license: CC BY-NC 4.0 (non-commercial; research use only)
+  url: https://data.humdata.org/dataset/relative-wealth-index
+  api_url: https://data.humdata.org/api/3/action/package_show?id=relative-wealth-index
+  version: April 2021
+
+ookla:
+  name: Ookla Speedtest open data
+  provides: Fixed and mobile internet speed per zoom-16 tile
+  license: CC BY-NC-SA 4.0 (non-commercial; research use only)
+  url: https://github.com/teamookla/ookla-open-data
+  version: "2026|3|2026-07-01"   # year|quarter|file date
+
+# Phase 1 and later (catalogued in docs/backend-plan.md section 6)
+worldpop: { name: WorldPop age/sex structures, license: CC BY 4.0, url: https://www.worldpop.org }
+google_open_buildings: { name: Google Open Buildings v3, license: CC BY 4.0 / ODbL, url: https://sites.research.google/open-buildings/ }
+ghsl: { name: GHSL (GHS-POP, GHS-BUILT-S, GHS-SMOD), license: CC BY 4.0, url: https://human-settlement.emergency.copernicus.eu }
+viirs: { name: VIIRS night lights, license: open (check per product), url: https://eogdata.mines.edu/products/vnl/ }
+bps: { name: BPS WebAPI and publications, license: Public statistics, url: https://webapi.bps.go.id }

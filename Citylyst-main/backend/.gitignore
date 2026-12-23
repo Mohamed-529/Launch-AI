@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data: raw downloads, intermediate and processed artefacts are rebuilt by the pipeline
+data/
+
+# Packaged artefacts for deploys
+dist/

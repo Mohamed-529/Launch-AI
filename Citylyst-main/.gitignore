@@ -1,0 +1,33 @@
+# Repo-wide rules. backend/ and frontend/ keep their own .gitignore for stack-specific files.
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Claude Code local settings (personal, may hold permissions or paths)
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Planning notes and reports stay local; only the README files are published
+*.md
+!README.md
+
+# Local demo video production, submission drafts, and ad-hoc exports
+docs/demo-video/
+assets/devpost/*
+!assets/devpost/citylyst-youtube-thumbnail-16x9.png
+Launch Blueprint*.pdf

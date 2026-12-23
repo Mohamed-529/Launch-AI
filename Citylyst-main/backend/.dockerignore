@@ -1,0 +1,18 @@
+# Secrets never enter the image; set them as service variables instead.
+.env
+.env.*
+!.env.example
+
+# Local tooling
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+notebooks/
+tests/
+
+# Data: only data/processed/<region>/api/ may ship (the Dockerfile copies api/ folders only)
+data/raw/
+data/interim/
+data/processed/*/audit/

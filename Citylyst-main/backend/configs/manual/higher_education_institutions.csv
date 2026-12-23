@@ -1,0 +1,213 @@
+institution_id,name,short_name,pddikti_code,institution_type,ownership,students_total,students_period,lecturers_total,accreditation,website,source_url,verified,note
+aditya_wacana,Aditya Wacana,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_akupuntur_surabaya,Akademi Akupuntur Surabaya,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_analis_farmasi_dan_makanan,Akademi Analis Farmasi Dan Makanan,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_analis_kesehatan_ypm,Akademi Analis Kesehatan Ypm,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_angkatan_laut,Akademi Angkatan Laut,,,akademi,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_ekonomi_indonesia_malang,Akademi Ekonomi Indonesia Malang,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_farmasi_surabaya,Akademi Farmasi Surabaya,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_gizi_surabaya,Akademi Gizi Surabaya,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_kebidanan_akbid_surya_sehat,Akademi Kebidanan Akbid Surya Sehat,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_kebidanan_bhakti_bangsa,Akademi Kebidanan Bhakti Bangsa,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_kebidanan_griya_husada,Akademi Kebidanan Griya Husada,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_keperawatan_adi_husada,Akademi Keperawatan Adi Husada,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_keperawatan_panti_waluya,Akademi Keperawatan Panti Waluya,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_komputer_nova,Akademi Komputer Nova,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_kuliner_monas_pacific,Akademi Kuliner Monas Pacific,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_pemasaran_digital,Akademi Pemasaran Digital,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_refraksi_optisi,Akademi Refraksi Optisi,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+akademi_teknik_alat_berat_indonesia,Akademi Teknik Alat Berat Indonesia,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+al_khattab_university,Al Khattab University,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+al_lisaniyat_institute,Al Lisaniyat Institute,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+balewiyata_majelis_agung_gkjw,Balewiyata Majelis Agung Gkjw,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+electrical_engineering_university_widyagama,Electrical Engineering University Widyagama,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+electronics_engineering_polytechnic_institute,Electronics Engineering Polytechnic Institute,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+fia_d,Fia D,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+imbt_school_management,Imbt School Management,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_dr_wahidin,Institut Dr Wahidin,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_ilmu_keislaman_annuqayah,Institut Ilmu Keislaman Annuqayah,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_indonesia,Institut Indonesia,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_informatika_indonesia,Institut Informatika Indonesia,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_keguruan_dan_ilmu_pendidikan_budi_utomo,Institut Keguruan Dan Ilmu Pendidikan Budi Utomo,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_keguruan_dan_ilmu_pendidikan_widya_darma_surabaya,Institut Keguruan Dan Ilmu Pendidikan Widya Darma Surabaya,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_keguruan_dan_ilmu_pendidikan_widya_dharma,Institut Keguruan Dan Ilmu Pendidikan Widya Dharma,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_nusantara_surabaya,Institut Nusantara Surabaya,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_pastoral_indonesia,Institut Pastoral Indonesia,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_pembangunan,Institut Pembangunan,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_pertanian_malang,Institut Pertanian Malang,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_sains_dan_teknologi_terpadu_surabaya_istts,Institut Sains Dan Teknologi Terpadu Surabaya Istts,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_teknologi_adhi_tama_surabaya,Institut Teknologi Adhi Tama Surabaya,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_teknologi_dan_bisnis_asia,Institut Teknologi Dan Bisnis Asia,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_teknologi_nasional_malang,Institut Teknologi Nasional Malang,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_teknologi_pembangunan_surabaya,Institut Teknologi Pembangunan Surabaya,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_teknologi_sains_dan_kesehatan_itsk_dr_soepraoen,Institut Teknologi Sains Dan Kesehatan Itsk Dr Soepraoen,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_teknologi_sepuluh_nopember,Institut Teknologi Sepuluh Nopember,,,institut,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+institut_teknologi_surabaya,Institut Teknologi Surabaya,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+islamic_entrepreneur_university,Islamic Entrepreneur University,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+la_salle_college_wonokromo_surabaya,La Salle College Wonokromo Surabaya,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+lasalle_college_surabaya,Lasalle College Surabaya,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+majapahit_tourism_academy,Majapahit Tourism Academy,,,akademi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_elektronika_negeri_surabaya,Politeknik Elektronika Negeri Surabaya,,,politeknik,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_kementrian_kesehatan_surabaya,Politeknik Kementrian Kesehatan Surabaya,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_kesehatan_kemenkes_malang,Politeknik Kesehatan Kemenkes Malang,,,politeknik,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_kesehatan_kementerian_kesehatan_surabaya,Politeknik Kesehatan Kementerian Kesehatan Surabaya,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_kesehatan_surabaya,Politeknik Kesehatan Surabaya,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_kesehatan_wira_husada_nusantara,Politeknik Kesehatan Wira Husada Nusantara,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_kota_malang,Politeknik Kota Malang,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_negeri_malang,Politeknik Negeri Malang,,,politeknik,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_nsc_surabaya,Politeknik Nsc Surabaya,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_pelayaran_surabaya,Politeknik Pelayaran Surabaya,,,politeknik,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_pembangunan_pertanian_malang,Politeknik Pembangunan Pertanian Malang,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_penerbangan_surabaya,Politeknik Penerbangan Surabaya,,,politeknik,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_sakti_surabaya,Politeknik Sakti Surabaya,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_surabaya,Politeknik Surabaya,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+politeknik_untag_sby,Politeknik Untag Sby,,,politeknik,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+poltekkes_kemenkes_surabaya,Poltekkes Kemenkes Surabaya,,,politeknik,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+poltekkes_putra_indonesia_malang,Poltekkes Putra Indonesia Malang,,,politeknik,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+poltekkes_surabaya,Poltekkes Surabaya,,,politeknik,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+rahmah_islamic_institute,Rahmah Islamic Institute,,,institut,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_kesehatan_angkatan_laut,Sekolah Kesehatan Angkatan Laut,,,,kedinasan,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_misi_interdenominasi,Sekolah Misi Interdenominasi,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_agama_islam_al_fithrah,Sekolah Tinggi Agama Islam Al Fithrah,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_agama_islam_ali_bin_abi_thalib,Sekolah Tinggi Agama Islam Ali Bin Abi Thalib,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_agama_islam_ar_rosyid,Sekolah Tinggi Agama Islam Ar Rosyid,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_agama_islam_luqman_al_hakim,Sekolah Tinggi Agama Islam Luqman Al Hakim,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_agama_islam_syarifuddin_wonorejo_lumajang,Sekolah Tinggi Agama Islam Syarifuddin Wonorejo Lumajang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_agama_islam_taruna_surabaya,Sekolah Tinggi Agama Islam Taruna Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_alkitab_nusantara,Sekolah Tinggi Alkitab Nusantara,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_alkitab_surabaya,Sekolah Tinggi Alkitab Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_bahasa_asing_malang,Sekolah Tinggi Bahasa Asing Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_filsafat_teologi_widya_sasana,Sekolah Tinggi Filsafat Teologi Widya Sasana,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_administrasi_malang,Sekolah Tinggi Ilmu Administrasi Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_administrasi_panglima_sudirman,Sekolah Tinggi Ilmu Administrasi Panglima Sudirman,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_bahasa_arab_dan_dakwah_masjid_agung_sunan_ampel,Sekolah Tinggi Ilmu Bahasa Arab Dan Dakwah Masjid Agung Sunan Ampel,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_dakwah_al_hadid_surabaya,Sekolah Tinggi Ilmu Dakwah Al Hadid Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_dakwah_komunikasi_islam_ar_rahmah,Sekolah Tinggi Ilmu Dakwah Komunikasi Islam Ar Rahmah,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_abi_surabaya,Sekolah Tinggi Ilmu Ekonomi Abi Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_artha_bodhi_iswara,Sekolah Tinggi Ilmu Ekonomi Artha Bodhi Iswara,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_asia_malang,Sekolah Tinggi Ilmu Ekonomi Asia Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_fatahillah,Sekolah Tinggi Ilmu Ekonomi Fatahillah,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_ibmt,Sekolah Tinggi Ilmu Ekonomi Ibmt,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_ieu,Sekolah Tinggi Ilmu Ekonomi Ieu,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_indocakti,Sekolah Tinggi Ilmu Ekonomi Indocakti,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_indonesian_european_university_surabaya,Sekolah Tinggi Ilmu Ekonomi Indonesian European University Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_jaya_negara_taman_siswa,Sekolah Tinggi Ilmu Ekonomi Jaya Negara Taman Siswa,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_kertanegara,Sekolah Tinggi Ilmu Ekonomi Kertanegara,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_koperasi_malang,Sekolah Tinggi Ilmu Ekonomi Koperasi Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_mahardhika,Sekolah Tinggi Ilmu Ekonomi Mahardhika,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_malangku_e_wara,Sekolah Tinggi Ilmu Ekonomi Malangku E Wara,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_pariwisata_satya_widya,Sekolah Tinggi Ilmu Ekonomi Pariwisata Satya Widya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_pemnas_indonesia,Sekolah Tinggi Ilmu Ekonomi Pemnas Indonesia,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_pemuda_surabaya,Sekolah Tinggi Ilmu Ekonomi Pemuda Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_prima_visi,Sekolah Tinggi Ilmu Ekonomi Prima Visi,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_urip_sumoharjo,Sekolah Tinggi Ilmu Ekonomi Urip Sumoharjo,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_widya_darma_surabaya,Sekolah Tinggi Ilmu Ekonomi Widya Darma Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_widya_gama,Sekolah Tinggi Ilmu Ekonomi Widya Gama,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_ekonomi_yapan,Sekolah Tinggi Ilmu Ekonomi Yapan,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_hukum_jenderal_sudirman,Sekolah Tinggi Ilmu Hukum Jenderal Sudirman,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_griya_husada,Sekolah Tinggi Ilmu Kesehatan Griya Husada,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_hang_tuah_surabaya,Sekolah Tinggi Ilmu Kesehatan Hang Tuah Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_katolik_st_vincentius_a_paulo_rkz,Sekolah Tinggi Ilmu Kesehatan Katolik St Vincentius A Paulo Rkz,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_maharani,Sekolah Tinggi Ilmu Kesehatan Maharani,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_soepraoen,Sekolah Tinggi Ilmu Kesehatan Soepraoen,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_surabaya,Sekolah Tinggi Ilmu Kesehatan Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_widya_gama_husada,Sekolah Tinggi Ilmu Kesehatan Widya Gama Husada,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_william_booth,Sekolah Tinggi Ilmu Kesehatan William Booth,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_kesehatan_yayasan_rs_dr_soetomo,Sekolah Tinggi Ilmu Kesehatan Yayasan Rs Dr Soetomo,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_komputer_dan_informatika_malang,Sekolah Tinggi Ilmu Komputer Dan Informatika Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_komunikasi_almamater_wartawan_surabaya,Sekolah Tinggi Ilmu Komunikasi Almamater Wartawan Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_komunikasi_surabaya_almamater_wartawan_surabaya,Sekolah Tinggi Ilmu Komunikasi Surabaya Almamater Wartawan Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_sosial_dan_ilmu_politik_waskita_dharma,Sekolah Tinggi Ilmu Sosial Dan Ilmu Politik Waskita Dharma,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_ilmu_syariah_miftahul_ulum,Sekolah Tinggi Ilmu Syariah Miftahul Ulum,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_keguruan_dan_ilmu_pendidikan_bim,Sekolah Tinggi Keguruan Dan Ilmu Pendidikan Bim,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_keguruan_dan_ilmu_pendidikan_muhammadiyah_lumajang,Sekolah Tinggi Keguruan Dan Ilmu Pendidikan Muhammadiyah Lumajang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_keguruan_dan_ilmu_pendidikan_pgri_lumajang,Sekolah Tinggi Keguruan Dan Ilmu Pendidikan Pgri Lumajang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_kesenian_wilwatikta,Sekolah Tinggi Kesenian Wilwatikta,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_manajemen_informatika_dan_komputer_asia_malang,Sekolah Tinggi Manajemen Informatika Dan Komputer Asia Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_manajemen_informatika_dan_komputer_ppkia_pradnya_paramita,Sekolah Tinggi Manajemen Informatika Dan Komputer Ppkia Pradnya Paramita,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_pariwisata_satya_widya,Sekolah Tinggi Pariwisata Satya Widya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_pastoral,Sekolah Tinggi Pastoral,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teknik_atlas_nusantara,Sekolah Tinggi Teknik Atlas Nusantara,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teknik_surabaya,Sekolah Tinggi Teknik Surabaya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teknologi_dan_kejuruan_stik,Sekolah Tinggi Teknologi Dan Kejuruan Stik,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teologi_injil_indonesia,Sekolah Tinggi Teologi Injil Indonesia,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teologi_injili_abdi_allah,Sekolah Tinggi Teologi Injili Abdi Allah,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teologi_saat_malang,Sekolah Tinggi Teologi Saat Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teologi_salem,Sekolah Tinggi Teologi Salem,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teologi_tabernakel,Sekolah Tinggi Teologi Tabernakel,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teologi_yestoya,Sekolah Tinggi Teologi Yestoya,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_teologia_satya_bhakti,Sekolah Tinggi Teologia Satya Bhakti,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+sekolah_tinggi_theologi_bethany,Sekolah Tinggi Theologi Bethany,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+seminari_alkitab_asia_tenggara,Seminari Alkitab Asia Tenggara,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+seminari_tinggi_cm,Seminari Tinggi Cm,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+seminari_tinggi_kongregasi_misi_santo_vinsensius,Seminari Tinggi Kongregasi Misi Santo Vinsensius,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+seminari_tinggi_svd_surya_wacana,Seminari Tinggi Svd Surya Wacana,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+stiki_malang,Stiki Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+stt_malang,Stt Malang,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+stt_parakletos,Stt Parakletos,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+stt_sati,Stt Sati,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+stt_satyabhakti,Stt Satyabhakti,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+stt_stikma_internasional,Stt Stikma Internasional,,,sekolah_tinggi,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+taswirul_afkar,Taswirul Afkar,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+telkom_university_surabaya,Telkom University Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+tharaka_university,Tharaka University,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_17_agustus_1945_surabaya,Universitas 17 Agustus 1945 Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_45,Universitas 45,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_adi_buana,Universitas Adi Buana,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_airlangga,Universitas Airlangga,,,universitas,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_bhayangkara,Universitas Bhayangkara,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_binus_malang,Universitas Binus Malang,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_brawijaya,Universitas Brawijaya,,,universitas,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_ciputra,Universitas Ciputra,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_dinamika,Universitas Dinamika,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_dr_soetomo,Universitas Dr Soetomo,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_gadjah_mada,Universitas Gadjah Mada,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_gajayana,Universitas Gajayana,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_hang_tuah,Universitas Hang Tuah,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_hasyim_asy_ari,Universitas Hasyim Asy Ari,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_hayam_wuruk_perbanas,Universitas Hayam Wuruk Perbanas,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_internasional_batam,Universitas Internasional Batam,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_islam_malang,Universitas Islam Malang,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_islam_negeri_maulana_malik_ibrahim_malang,Universitas Islam Negeri Maulana Malik Ibrahim Malang,,,universitas,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_islam_negeri_sunan_ampel_surabaya,Universitas Islam Negeri Sunan Ampel Surabaya,,,universitas,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_jember,Universitas Jember,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_kanjuruhan_malang,Universitas Kanjuruhan Malang,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_kartini,Universitas Kartini,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_katolik_darma_cendika,Universitas Katolik Darma Cendika,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_katolik_widya_karya,Universitas Katolik Widya Karya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_katolik_widya_mandala,Universitas Katolik Widya Mandala,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_kristen_cipta_wacana,Universitas Kristen Cipta Wacana,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_kristen_petra,Universitas Kristen Petra,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_lumajang,Universitas Lumajang,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_ma_chung,Universitas Ma Chung,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_maa_ul_hayat,Universitas Maa Ul Hayat,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_maarif_hasyim_latif,Universitas Maarif Hasyim Latif,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_merdeka,Universitas Merdeka,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_muhammadiyah_malang,Universitas Muhammadiyah Malang,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_muhammadiyah_sidoarjo,Universitas Muhammadiyah Sidoarjo,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_muhammadiyah_surabaya,Universitas Muhammadiyah Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_nahdlatul_ulama_surabaya,Universitas Nahdlatul Ulama Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_narotama,Universitas Narotama,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_negeri_malang,Universitas Negeri Malang,,,universitas,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_negeri_surabaya,Universitas Negeri Surabaya,,,universitas,negeri,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_pelita_harapan_surabaya,Universitas Pelita Harapan Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_pembangunan_nasional_veteran_jawa_timur,Universitas Pembangunan Nasional Veteran Jawa Timur,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_pgri_adi_buana,Universitas Pgri Adi Buana,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_putra_bangsa,Universitas Putra Bangsa,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_sunan_giri,Universitas Sunan Giri,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_surabaya,Universitas Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_terbuka_malang,Universitas Terbuka Malang,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_terbuka_surabaya,Universitas Terbuka Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_tri_tunggal,Universitas Tri Tunggal,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_tribhuwana_tunggadewi,Universitas Tribhuwana Tunggadewi,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_waskita_dharma_malang,Universitas Waskita Dharma Malang,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_widya_gama,Universitas Widya Gama,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_widya_kartika,Universitas Widya Kartika,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_widya_mandala_kalijudan,Universitas Widya Mandala Kalijudan,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_wijaya_kusuma_surabaya,Universitas Wijaya Kusuma Surabaya,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_wijaya_putra,Universitas Wijaya Putra,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_wisnu_wardhana,Universitas Wisnu Wardhana,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+universitas_yos_soedarso,Universitas Yos Soedarso,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+west_coast_university,West Coast University,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+western_sydney_university_indonesia,Western Sydney University Indonesia,,,universitas,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
+yayasan_akademika_stimi_malang,Yayasan Akademika Stimi Malang,,,,,,,,,,,false,candidate from OSM/Overture; verify name and code in PDDikti
