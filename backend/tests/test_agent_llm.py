@@ -409,6 +409,25 @@ def test_deepseek_is_reached_at_its_own_address_with_thinking_off():
     assert p.extra == {"reasoning_effort": "none", "max_tokens": 1500}
 
 
+def test_gemini_auto_activates_with_only_api_key(monkeypatch):
+    monkeypatch.setattr(llm_module, "get_settings", lambda: _settings(gemini_api_key="gem-key"))
+    llm_module.get_llm.cache_clear()
+    try:
+        chain = llm_module.get_llm()
+        assert chain is not None
+        assert chain.label == "gemini:gemini-helium"
+        assert str(chain.providers[0].client.base_url).rstrip("/") == "https://generativelanguage.googleapis.com/v1beta/openai"
+    finally:
+        llm_module.get_llm.cache_clear()
+
+
+def test_gemini_respects_custom_model_and_google_alias():
+    s = _settings(gemini_api_key="gem-key")
+    p = llm_module._provider(s, "google", "gemini-4-neon", "low")
+    assert p is not None and p.name == "gemini" and p.model == "gemini-4-neon"
+    assert p.extra == {"max_tokens": 2048, "reasoning_effort": "low"}
+
+
 @pytest.mark.parametrize("missing", ["deepseek_api_key", "llm_secondary_model"])
 def test_chain_is_unchanged_until_deepseek_has_a_key_and_a_model(monkeypatch, missing):
     values = {

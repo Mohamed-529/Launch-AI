@@ -275,6 +275,8 @@ uv sync
 uv run uvicorn app.main:app --reload --reload-dir app
 ```
 
+To enable live AI-written narratives, advisor chat, and optional LLM POI verification with Google Gemini, set `GEMINI_API_KEY` in `backend/.env` (defaults automatically to `gemini-helium`; override with `LLM_PRIMARY_MODEL` if desired). Without any API key, all scoring, compliance checks, and break-even math still run end to end using deterministic templates.
+
 Build regional geospatial artifacts (optional — the frontend includes built-in Indian metro demo data out of the box):
 
 ```bash
@@ -368,6 +370,8 @@ Spatial data pipeline, deterministic scoring engine, FastAPI runtime, and ground
 uv sync
 uv run uvicorn app.main:app --reload --reload-dir app
 ```
+
+Set `GEMINI_API_KEY` in `backend/.env` to enable live Gemini narratives, advisor chat, and LLM POI verification (defaults to `gemini-helium`). Without any key, all endpoints run deterministically using template summaries.
 
 ## Pipeline Commands
 
@@ -2438,11 +2442,14 @@ from app.config import Settings, get_settings
 log = logging.getLogger("launchgrid.agent")
 
 BASE_URLS = {
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "google": "https://generativelanguage.googleapis.com/v1beta/openai/",
     "openai": None,
     "anthropic": "https://api.anthropic.com/v1/",
     "deepseek": "https://api.deepseek.com",
     "openrouter": "https://openrouter.ai/api/v1",
 }
+DEFAULT_GEMINI_MODEL = "gemini-helium"
 
 
 class LLMUnavailable(RuntimeError):
@@ -2615,37 +2622,52 @@ class LLM:
 
 
 def _provider(settings: Settings, name: str, model: str, effort: str, share: float = 0.0) -> Provider | None:
+    canonical = "gemini" if name == "google" else name
     key = {
+        "gemini": settings.gemini_api_key,
         "openai": settings.openai_api_key,
         "anthropic": settings.anthropic_api_key,
         "deepseek": settings.deepseek_api_key,
         "openrouter": settings.openrouter_api_key,
-    }.get(name, "")
-    if not key or not model or name not in BASE_URLS:
+    }.get(canonical, "")
+    resolved_model = model or (DEFAULT_GEMINI_MODEL if canonical == "gemini" else "")
+    if not key or not resolved_model or canonical not in BASE_URLS:
         return None
     extra: dict = {}
-    if effort:
+    if effort and canonical != "gemini":
         # gpt-6-luna only accepts function tools on /chat/completions with reasoning_effort="none".
         # On DeepSeek "none" switches thinking off (see Settings.llm_secondary_reasoning_effort).
         # Claude takes "low": it still thinks, briefly (2026-12-17, claude-haiku-5-5).
         extra["reasoning_effort"] = effort
-    if name == "openai":
+    if canonical == "gemini":
+        extra["max_tokens"] = 2048
+        if effort in ("low", "medium", "high"):
+            extra["reasoning_effort"] = effort
+        client = AsyncOpenAI(
+            api_key=key,
+            base_url=BASE_URLS["gemini"],
+            max_retries=1,
+            default_headers={"User-Agent": "aistudio-build"},
+        )
+    elif canonical == "openai":
         extra["max_completion_tokens"] = 1500
         client = AsyncOpenAI(api_key=key, max_retries=1)
-    elif name in ("anthropic", "deepseek"):
+    elif canonical in ("anthropic", "deepseek"):
         # Claude thinks before it answers, and on this endpoint the thinking counts against max_tokens: at 1500
         # every claude-haiku-5-5 narrative was cut off and the template was used (2026-12-17). With
         # reasoning_effort "low" one narrative took about 2,500 output tokens.
-        extra["max_tokens"] = 4000 if name == "anthropic" else 1500
-        client = AsyncOpenAI(api_key=key, base_url=BASE_URLS[name], max_retries=1)
+        extra["max_tokens"] = 4000 if canonical == "anthropic" else 1500
+        client = AsyncOpenAI(api_key=key, base_url=BASE_URLS[canonical], max_retries=1)
     else:
         extra["max_tokens"] = 3000  # reasoning models spend part of it before the answer
         # Route only to providers that support every parameter we send (tools, tool_choice).
         extra["extra_body"] = {"provider": {"require_parameters": True}}
         client = AsyncOpenAI(
-            api_key=key, base_url=BASE_URLS[name], max_retries=1, default_headers={"X-Title": "LaunchGrid"}
+            api_key=key, base_url=BASE_URLS[canonical], max_retries=1, default_headers={"X-Title": "LaunchGrid"}
         )
-    return Provider(name=name, model=model, client=client, timeout_s=settings.llm_timeout_s, extra=extra, share=share)
+    return Provider(
+        name=canonical, model=resolved_model, client=client, timeout_s=settings.llm_timeout_s, extra=extra, share=share
+    )
 
 
 @lru_cache
@@ -2654,8 +2676,12 @@ def get_llm() -> LLM | None:
     s = get_settings()
     if not s.agent_llm_enabled:
         return None
+    primary = _provider(s, s.llm_primary, s.llm_primary_model, s.llm_primary_reasoning_effort)
+    # If GEMINI_API_KEY is set and no explicit primary provider activated, lead with Gemini automatically.
+    if primary is None and s.gemini_api_key and s.llm_primary not in ("gemini", "google"):
+        primary = _provider(s, "gemini", s.llm_primary_model or DEFAULT_GEMINI_MODEL, "")
     chain = [
-        _provider(s, s.llm_primary, s.llm_primary_model, s.llm_primary_reasoning_effort),
+        primary,
         _provider(s, s.llm_secondary, s.llm_secondary_model, s.llm_secondary_reasoning_effort, s.llm_secondary_share),
         _provider(s, s.llm_fallback, s.llm_fallback_model, s.llm_fallback_reasoning_effort),
     ]
@@ -5680,6 +5706,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    gemini_api_key: str = ""
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     deepseek_api_key: str = ""
@@ -12256,9 +12283,9 @@ step can run again (from the cache, free) and `classify` resets it. Outputs for 
   processed/<region>/audit/llm_classify.csv          every decision (rule label, LLM label, confidence)
   processed/<region>/audit/llm_classify_review.csv   a stratified sample of up to 300 to check by hand
 
-Needs OPENAI_API_KEY; skipped otherwise. LLM_CLASSIFY_MODEL (default LLM_PRIMARY_MODEL) and
-LLM_CLASSIFY_REASONING_EFFORT (default "low") pick the model. CLASSIFY_LLM_MAX_POIS (default 6000) stops a
-run that would send more uncached places than that.
+Needs GEMINI_API_KEY or OPENAI_API_KEY; skipped otherwise. LLM_CLASSIFY_MODEL (default LLM_PRIMARY_MODEL or
+"gemini-helium" for Gemini) and LLM_CLASSIFY_REASONING_EFFORT (default "low") pick the model.
+CLASSIFY_LLM_MAX_POIS (default 6000) stops a run that would send more uncached places than that.
 """
 
 from __future__ import annotations
@@ -12278,10 +12305,23 @@ RULE_COLUMNS = ("business_id", "substitute", "basis")
 LLM_COLUMNS = ("llm_group", "llm_label", "llm_confidence")
 
 
-def _client(model: str, effort: str):
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+DEFAULT_GEMINI_MODEL = "gemini-helium"
+
+
+def _client(model: str, effort: str, use_gemini: bool):
     from openai import OpenAI  # imported here so the rest of the pipeline never needs the key
 
-    client = OpenAI(api_key=get_secret("OPENAI_API_KEY"), max_retries=3, timeout=120)
+    if use_gemini:
+        client = OpenAI(
+            api_key=get_secret("GEMINI_API_KEY"),
+            base_url=GEMINI_BASE_URL,
+            max_retries=3,
+            timeout=120,
+            default_headers={"User-Agent": "aistudio-build"},
+        )
+    else:
+        client = OpenAI(api_key=get_secret("OPENAI_API_KEY"), max_retries=3, timeout=120)
 
     def complete(messages: list[dict], schema: dict) -> tuple[dict, tuple[int, int]]:
         kwargs = {"reasoning_effort": effort} if effort else {}
@@ -12328,11 +12368,14 @@ def run(region: Region) -> None:
     groups = llm_classify.load_groups(mapping)
     substitutes = set(mapping.get("substitutes", {}))
 
-    if not get_secret("OPENAI_API_KEY"):
+    gemini_key = get_secret("GEMINI_API_KEY")
+    openai_key = get_secret("OPENAI_API_KEY")
+    if not gemini_key and not openai_key:
         df.to_parquet(path, index=False)
-        print("  skipped: OPENAI_API_KEY is not set (rule labels kept)")
+        print("  skipped: GEMINI_API_KEY and OPENAI_API_KEY are not set (rule labels kept)")
         return
-    model = get_secret("LLM_CLASSIFY_MODEL") or get_secret("LLM_PRIMARY_MODEL")
+    use_gemini = bool(gemini_key) and (not openai_key or (get_secret("LLM_PRIMARY") or "").lower() in ("", "gemini", "google"))
+    model = get_secret("LLM_CLASSIFY_MODEL") or get_secret("LLM_PRIMARY_MODEL") or (DEFAULT_GEMINI_MODEL if use_gemini else "")
     if not model:
         raise SystemExit("Set LLM_CLASSIFY_MODEL or LLM_PRIMARY_MODEL in backend/.env")
     effort = get_secret("LLM_CLASSIFY_REASONING_EFFORT") or "low"
@@ -12349,7 +12392,7 @@ def run(region: Region) -> None:
     if uncached > limit:
         raise SystemExit(f"{uncached:,} uncached places exceed CLASSIFY_LLM_MAX_POIS={limit:,}; raise it to proceed")
 
-    complete = _client(model, effort)
+    complete = _client(model, effort, use_gemini=use_gemini)
     started = time.perf_counter()
     total = llm_classify.Usage()
     for g in groups:
@@ -15400,6 +15443,25 @@ def test_deepseek_is_reached_at_its_own_address_with_thinking_off():
     assert p.share == 0.5
     # With thinking on, DeepSeek refuses a tool conversation that leaves its reasoning text out.
     assert p.extra == {"reasoning_effort": "none", "max_tokens": 1500}
+
+
+def test_gemini_auto_activates_with_only_api_key(monkeypatch):
+    monkeypatch.setattr(llm_module, "get_settings", lambda: _settings(gemini_api_key="gem-key"))
+    llm_module.get_llm.cache_clear()
+    try:
+        chain = llm_module.get_llm()
+        assert chain is not None
+        assert chain.label == "gemini:gemini-helium"
+        assert str(chain.providers[0].client.base_url).rstrip("/") == "https://generativelanguage.googleapis.com/v1beta/openai"
+    finally:
+        llm_module.get_llm.cache_clear()
+
+
+def test_gemini_respects_custom_model_and_google_alias():
+    s = _settings(gemini_api_key="gem-key")
+    p = llm_module._provider(s, "google", "gemini-4-neon", "low")
+    assert p is not None and p.name == "gemini" and p.model == "gemini-4-neon"
+    assert p.extra == {"max_tokens": 2048, "reasoning_effort": "low"}
 
 
 @pytest.mark.parametrize("missing", ["deepseek_api_key", "llm_secondary_model"])
@@ -44333,6 +44395,42 @@ export interface CompareCitiesResponse {
   cities: CityBenchmarkRow[];
   note: string;
 }
+
+'@
+
+Write-Utf8File -RelativePath "frontend/src/lib/llmDisplay.test.ts" -Content @'
+import assert from "node:assert/strict";
+import test from "node:test";
+import { formatLatency, formatModelBadge, formatProviderName, summarizeHealthProviders } from "./llmDisplay.ts";
+
+test("formats known LLM providers cleanly", () => {
+  assert.equal(formatProviderName("gemini"), "Gemini");
+  assert.equal(formatProviderName("google"), "Gemini");
+  assert.equal(formatProviderName("openai"), "OpenAI");
+  assert.equal(formatProviderName("anthropic"), "Anthropic");
+  assert.equal(formatProviderName("deepseek"), "DeepSeek");
+  assert.equal(formatModelBadge("gemini", "gemini-helium"), "Gemini · gemini-helium");
+  assert.equal(formatModelBadge("openai", "gpt-6-luna"), "OpenAI · gpt-6-luna");
+  assert.equal(formatModelBadge("anthropic", "claude-3-5-sonnet-latest"), "Anthropic · claude-3-5-sonnet-latest");
+  assert.equal(formatModelBadge(null, null), "");
+});
+
+test("summarizes backend health provider chain concisely", () => {
+  assert.equal(summarizeHealthProviders("gemini:gemini-helium"), "Gemini");
+  assert.equal(
+    summarizeHealthProviders(
+      "openai:gpt-6-luna → deepseek:deepseek-flash (leads 50% of runs) → openrouter:particle-ai/particle-1:free",
+    ),
+    "OpenAI / DeepSeek",
+  );
+  assert.equal(summarizeHealthProviders("anthropic:claude-3-5-sonnet-latest"), "Anthropic");
+});
+
+test("formats latency cleanly", () => {
+  assert.equal(formatLatency(420), "420ms");
+  assert.equal(formatLatency(2140), "2.1s");
+  assert.equal(formatLatency(null), "");
+});
 
 '@
 

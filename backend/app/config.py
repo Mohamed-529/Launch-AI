@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    gemini_api_key: str = ""
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     deepseek_api_key: str = ""

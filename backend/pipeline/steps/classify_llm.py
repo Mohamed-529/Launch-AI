@@ -7,9 +7,9 @@ step can run again (from the cache, free) and `classify` resets it. Outputs for 
   processed/<region>/audit/llm_classify.csv          every decision (rule label, LLM label, confidence)
   processed/<region>/audit/llm_classify_review.csv   a stratified sample of up to 300 to check by hand
 
-Needs OPENAI_API_KEY; skipped otherwise. LLM_CLASSIFY_MODEL (default LLM_PRIMARY_MODEL) and
-LLM_CLASSIFY_REASONING_EFFORT (default "low") pick the model. CLASSIFY_LLM_MAX_POIS (default 6000) stops a
-run that would send more uncached places than that.
+Needs GEMINI_API_KEY or OPENAI_API_KEY; skipped otherwise. LLM_CLASSIFY_MODEL (default LLM_PRIMARY_MODEL or
+"gemini-helium" for Gemini) and LLM_CLASSIFY_REASONING_EFFORT (default "low") pick the model.
+CLASSIFY_LLM_MAX_POIS (default 6000) stops a run that would send more uncached places than that.
 """
 
 from __future__ import annotations
@@ -29,10 +29,23 @@ RULE_COLUMNS = ("business_id", "substitute", "basis")
 LLM_COLUMNS = ("llm_group", "llm_label", "llm_confidence")
 
 
-def _client(model: str, effort: str):
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+DEFAULT_GEMINI_MODEL = "gemini-helium"
+
+
+def _client(model: str, effort: str, use_gemini: bool):
     from openai import OpenAI  # imported here so the rest of the pipeline never needs the key
 
-    client = OpenAI(api_key=get_secret("OPENAI_API_KEY"), max_retries=3, timeout=120)
+    if use_gemini:
+        client = OpenAI(
+            api_key=get_secret("GEMINI_API_KEY"),
+            base_url=GEMINI_BASE_URL,
+            max_retries=3,
+            timeout=120,
+            default_headers={"User-Agent": "aistudio-build"},
+        )
+    else:
+        client = OpenAI(api_key=get_secret("OPENAI_API_KEY"), max_retries=3, timeout=120)
 
     def complete(messages: list[dict], schema: dict) -> tuple[dict, tuple[int, int]]:
         kwargs = {"reasoning_effort": effort} if effort else {}
@@ -79,11 +92,14 @@ def run(region: Region) -> None:
     groups = llm_classify.load_groups(mapping)
     substitutes = set(mapping.get("substitutes", {}))
 
-    if not get_secret("OPENAI_API_KEY"):
+    gemini_key = get_secret("GEMINI_API_KEY")
+    openai_key = get_secret("OPENAI_API_KEY")
+    if not gemini_key and not openai_key:
         df.to_parquet(path, index=False)
-        print("  skipped: OPENAI_API_KEY is not set (rule labels kept)")
+        print("  skipped: GEMINI_API_KEY and OPENAI_API_KEY are not set (rule labels kept)")
         return
-    model = get_secret("LLM_CLASSIFY_MODEL") or get_secret("LLM_PRIMARY_MODEL")
+    use_gemini = bool(gemini_key) and (not openai_key or (get_secret("LLM_PRIMARY") or "").lower() in ("", "gemini", "google"))
+    model = get_secret("LLM_CLASSIFY_MODEL") or get_secret("LLM_PRIMARY_MODEL") or (DEFAULT_GEMINI_MODEL if use_gemini else "")
     if not model:
         raise SystemExit("Set LLM_CLASSIFY_MODEL or LLM_PRIMARY_MODEL in backend/.env")
     effort = get_secret("LLM_CLASSIFY_REASONING_EFFORT") or "low"
@@ -100,7 +116,7 @@ def run(region: Region) -> None:
     if uncached > limit:
         raise SystemExit(f"{uncached:,} uncached places exceed CLASSIFY_LLM_MAX_POIS={limit:,}; raise it to proceed")
 
-    complete = _client(model, effort)
+    complete = _client(model, effort, use_gemini=use_gemini)
     started = time.perf_counter()
     total = llm_classify.Usage()
     for g in groups:

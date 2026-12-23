@@ -9,6 +9,8 @@ uv sync
 uv run uvicorn app.main:app --reload --reload-dir app
 ```
 
+Set `GEMINI_API_KEY` in `backend/.env` to enable live Gemini narratives, advisor chat, and LLM POI verification (defaults to `gemini-helium`). Without any key, all endpoints run deterministically using template summaries.
+
 ## Pipeline Commands
 
 ```bash

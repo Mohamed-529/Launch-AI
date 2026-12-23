@@ -22,11 +22,14 @@ from app.config import Settings, get_settings
 log = logging.getLogger("launchgrid.agent")
 
 BASE_URLS = {
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    "google": "https://generativelanguage.googleapis.com/v1beta/openai/",
     "openai": None,
     "anthropic": "https://api.anthropic.com/v1/",
     "deepseek": "https://api.deepseek.com",
     "openrouter": "https://openrouter.ai/api/v1",
 }
+DEFAULT_GEMINI_MODEL = "gemini-helium"
 
 
 class LLMUnavailable(RuntimeError):
@@ -199,37 +202,52 @@ class LLM:
 
 
 def _provider(settings: Settings, name: str, model: str, effort: str, share: float = 0.0) -> Provider | None:
+    canonical = "gemini" if name == "google" else name
     key = {
+        "gemini": settings.gemini_api_key,
         "openai": settings.openai_api_key,
         "anthropic": settings.anthropic_api_key,
         "deepseek": settings.deepseek_api_key,
         "openrouter": settings.openrouter_api_key,
-    }.get(name, "")
-    if not key or not model or name not in BASE_URLS:
+    }.get(canonical, "")
+    resolved_model = model or (DEFAULT_GEMINI_MODEL if canonical == "gemini" else "")
+    if not key or not resolved_model or canonical not in BASE_URLS:
         return None
     extra: dict = {}
-    if effort:
+    if effort and canonical != "gemini":
         # gpt-6-luna only accepts function tools on /chat/completions with reasoning_effort="none".
         # On DeepSeek "none" switches thinking off (see Settings.llm_secondary_reasoning_effort).
         # Claude takes "low": it still thinks, briefly (2026-12-17, claude-haiku-5-5).
         extra["reasoning_effort"] = effort
-    if name == "openai":
+    if canonical == "gemini":
+        extra["max_tokens"] = 2048
+        if effort in ("low", "medium", "high"):
+            extra["reasoning_effort"] = effort
+        client = AsyncOpenAI(
+            api_key=key,
+            base_url=BASE_URLS["gemini"],
+            max_retries=1,
+            default_headers={"User-Agent": "aistudio-build"},
+        )
+    elif canonical == "openai":
         extra["max_completion_tokens"] = 1500
         client = AsyncOpenAI(api_key=key, max_retries=1)
-    elif name in ("anthropic", "deepseek"):
+    elif canonical in ("anthropic", "deepseek"):
         # Claude thinks before it answers, and on this endpoint the thinking counts against max_tokens: at 1500
         # every claude-haiku-5-5 narrative was cut off and the template was used (2026-12-17). With
         # reasoning_effort "low" one narrative took about 2,500 output tokens.
-        extra["max_tokens"] = 4000 if name == "anthropic" else 1500
-        client = AsyncOpenAI(api_key=key, base_url=BASE_URLS[name], max_retries=1)
+        extra["max_tokens"] = 4000 if canonical == "anthropic" else 1500
+        client = AsyncOpenAI(api_key=key, base_url=BASE_URLS[canonical], max_retries=1)
     else:
         extra["max_tokens"] = 3000  # reasoning models spend part of it before the answer
         # Route only to providers that support every parameter we send (tools, tool_choice).
         extra["extra_body"] = {"provider": {"require_parameters": True}}
         client = AsyncOpenAI(
-            api_key=key, base_url=BASE_URLS[name], max_retries=1, default_headers={"X-Title": "LaunchGrid"}
+            api_key=key, base_url=BASE_URLS[canonical], max_retries=1, default_headers={"X-Title": "LaunchGrid"}
         )
-    return Provider(name=name, model=model, client=client, timeout_s=settings.llm_timeout_s, extra=extra, share=share)
+    return Provider(
+        name=canonical, model=resolved_model, client=client, timeout_s=settings.llm_timeout_s, extra=extra, share=share
+    )
 
 
 @lru_cache
@@ -238,8 +256,12 @@ def get_llm() -> LLM | None:
     s = get_settings()
     if not s.agent_llm_enabled:
         return None
+    primary = _provider(s, s.llm_primary, s.llm_primary_model, s.llm_primary_reasoning_effort)
+    # If GEMINI_API_KEY is set and no explicit primary provider activated, lead with Gemini automatically.
+    if primary is None and s.gemini_api_key and s.llm_primary not in ("gemini", "google"):
+        primary = _provider(s, "gemini", s.llm_primary_model or DEFAULT_GEMINI_MODEL, "")
     chain = [
-        _provider(s, s.llm_primary, s.llm_primary_model, s.llm_primary_reasoning_effort),
+        primary,
         _provider(s, s.llm_secondary, s.llm_secondary_model, s.llm_secondary_reasoning_effort, s.llm_secondary_share),
         _provider(s, s.llm_fallback, s.llm_fallback_model, s.llm_fallback_reasoning_effort),
     ]

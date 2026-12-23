@@ -107,6 +107,8 @@ uv sync
 uv run uvicorn app.main:app --reload --reload-dir app
 ```
 
+To enable live AI-written narratives, advisor chat, and optional LLM POI verification with Google Gemini, set `GEMINI_API_KEY` in `backend/.env` (defaults automatically to `gemini-helium`; override with `LLM_PRIMARY_MODEL` if desired). Without any API key, all scoring, compliance checks, and break-even math still run end to end using deterministic templates.
+
 Build regional geospatial artifacts (optional — the frontend includes built-in Indian metro demo data out of the box):
 
 ```bash
