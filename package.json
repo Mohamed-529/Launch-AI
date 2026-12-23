@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "dev": "npm --prefix frontend run dev",
+    "dev:backend": "uv run --directory backend uvicorn app.main:app --port 8000 --reload --reload-dir app",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix frontend run start",
     "lint": "NODE_PATH=\"$(node -e \"console.log(require('path').dirname(require.resolve('./frontend/node_modules/eslint-config-next/package.json')) + '/..')\")\" npm --prefix frontend run lint",
