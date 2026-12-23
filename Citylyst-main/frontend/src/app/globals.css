@@ -1,8 +1,7 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Citylyst — "Urban Blueprint" design tokens
-   Source of truth: docs/frontend-plan.md §2
+   LaunchGrid — "Urban Blueprint" design tokens
    ------------------------------------------------------------------ */
 :root {
   /* Drafting paper surfaces */

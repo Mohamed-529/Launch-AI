@@ -1,4 +1,4 @@
-import type { HexCell } from "@/types/citylyst";
+import type { HexCell } from "@/types/launchgrid";
 
 /**
  * The Opportunity Gap colour scale, and how one cell is painted from it. Kept apart from

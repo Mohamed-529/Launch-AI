@@ -31,7 +31,7 @@ from app.config import get_settings
 from app.schemas import AgentRunRequest
 from app.store import RegionData
 
-log = logging.getLogger("citylyst.agent")
+log = logging.getLogger("launchgrid.agent")
 
 MAX_STEPS = 10  # core steps (5–7) plus follow-ups
 MAX_FOLLOW_UPS = 3
@@ -198,7 +198,7 @@ async def stream(region: RegionData, req: AgentRunRequest, client_key: str | Non
 async def _run_follow_up(run: Run, name: str, args: dict) -> tuple[str, list[dict]]:
     """Execute one follow-up tool. Returns the tool message content and the step events to stream."""
     try:
-        spec = tools.follow_up(run.region, name, args, run.req.budget_idr, run.req.profile, run.req.home)
+        spec = tools.follow_up(run.region, name, args, run.req.budget_inr, run.req.profile, run.req.home)
     except tools.ToolError as exc:
         return f"Error: {exc}", []
     existing = next((s for s in run.steps if s["label"] == spec.label), None)
@@ -226,7 +226,7 @@ async def _narrate(run: Run, result: dict, llm: LLM, key: str) -> AsyncIterator[
     forbid_mock = prompts.is_live_mode(run.req)
 
     def off_language(text: str) -> bool:
-        """The prompt names the language, yet a model can follow the Indonesian place names instead."""
+        """The prompt names the language, yet a model can follow the Indian place names instead."""
         return bool(text) and prompts.text_language(text) != language
 
     def missing_demo(text: str) -> bool:

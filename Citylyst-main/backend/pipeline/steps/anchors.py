@@ -3,7 +3,7 @@
 Every anchor feeds the features. Only significant ones of the six contract types (campus, station,
 hospital, market, mall, office) are flagged `api_visible` for the map; schools, clinics, hotels,
 attractions and industrial land stay feature-only until the contract grows (backend plan §10.1).
-Student counts per campus (PDDikti) are not in yet; campus polygon area stands in for size.
+Student counts per campus (AISHE) are not in yet; campus polygon area stands in for size.
 """
 
 from __future__ import annotations
@@ -46,22 +46,21 @@ OVERTURE_ANCHORS = {
 
 # Name checks that keep machine-assigned categories honest.
 NAME_RULES = {
-    "hospital": re.compile(r"rumah sakit|\brsu?d?\b|\brsia\b|\brsi\b|hospital|\brs\.? "),
-    "market": re.compile(r"\bpasar\b|market"),
-    "mall": re.compile(r"mall|plaza|square|\bitc\b|trade cent|town|galaxy|\bpusat perbelanjaan"),
+    "hospital": re.compile(r"hospital|medical cent(?:re|er)|nursing home|infirmary|clinic"),
+    "market": re.compile(r"\b(?:market|bazaar|bazar|mandi|haat|complex)\b"),
+    "mall": re.compile(r"mall|plaza|square|galleria|arcade|trade cent|city cent|shopping cent"),
     "campus": re.compile(
-        r"universitas|institut|politeknik|poltekkes|sekolah tinggi|akademi|university|\bstie?\b|\bstikes\b|"
-        r"\bstkip\b|\bstmik\b|\bstiki?\b|\bstt\b|\buin\b|\biain\b|\bit ?telkom\b|\bfakultas\b"
+        r"university|institute|polytechnic|college|academy|\biit\b|\biim\b|\bnit\b|\biiit\b|\biisc\b|faculty"
     ),
 }
-# A landmark that carries another city's name and not this one's was pinned in the wrong place ("Bekasi square"
-# in Surabaya). Streets are often named after cities, so names that start like an address are left alone.
+# A landmark that carries another city's name and not this one's was pinned in the wrong place ("Mumbai Plaza"
+# in Chennai). Streets are often named after cities, so names that start like an address are left alone.
 OTHER_CITY = re.compile(
-    r"\b(?:jakarta|bekasi|bogor|depok|tangerang|bandung|semarang|jogja(?:karta)?|yogyakarta|surakarta|denpasar|medan|"
-    r"makassar|palembang|balikpapan|surabaya|malang|lumajang|jember|kediri|blitar|banyuwangi|madiun)\b"
+    r"\b(?:mumbai|pune|kolkata|ahmedabad|kochi|jaipur|lucknow|chandigarh|indore|surat|nagpur|coimbatore|"
+    r"madurai|mysuru|visakhapatnam|chennai|bengaluru|bangalore|hyderabad|delhi|noida|gurugram|faridabad)\b"
 )
-STREET_NAME = re.compile(r"\b(?:jl|jln|jalan|halte|raya|embong|gang|simpang|cabang|konsulat|tujuan)\b")
-PUSKESMAS = re.compile(r"\bpuskesmas\b|\bpustu\b")
+STREET_NAME = re.compile(r"\b(?:road|rd|street|st|lane|marg|salai|cross|main|nagar|colony|layout|sector|block|phase)\b")
+PRIMARY_HEALTH = re.compile(r"\bprimary health cent(?:re|er)\b|\bphc\b|\burban health\b")
 BIG_TYPES = {"campus", "hospital", "mall", "market", "station"}
 API_TYPES = {"campus", "station", "hospital", "market", "mall", "office"}
 # Markers per type on the map; every anchor still feeds the features. Without a cap the map showed 764.
@@ -86,7 +85,7 @@ def _overture_candidates(out) -> pd.DataFrame:
 def misplaced(names: pd.Series, region: Region) -> pd.Series:
     """True for landmarks that belong to another city, by their own name or by the region's manual list."""
     lower = names.fillna("").str.lower().str.strip()
-    own = region.name.lower().removeprefix("kota ").removeprefix("kabupaten ")
+    own = region.name.lower().removeprefix("").removeprefix("")
     elsewhere = lower.str.contains(OTHER_CITY) & ~lower.str.contains(rf"\b{own}\b") & ~lower.str.contains(STREET_NAME)
     return elsewhere | lower.isin({n.lower() for n in region.misplaced_landmarks})
 
@@ -101,10 +100,10 @@ def run(region: Region) -> None:
         print(f"  dropped {int(wrong_city.sum())} landmarks named after another city")
         cand = cand[~wrong_city].copy()
     # Consistent typing across sources: higher-education names are campuses even when a source filed them
-    # as schools ("FTEIC ITTelkom Surabaya"), and puskesmas get their own type (business_types refers to it).
+    # as schools ("Department of CS, IIT Madras"), and primary health centres get their own type.
     lower = cand["name"].fillna("").str.lower()
     cand.loc[(cand["type"] == "school") & lower.str.contains(NAME_RULES["campus"]), "type"] = "campus"
-    cand.loc[cand["type"].isin(["clinic", "hospital"]) & lower.str.contains(PUSKESMAS), "type"] = "puskesmas"
+    cand.loc[cand["type"].isin(["clinic", "hospital"]) & lower.str.contains(PRIMARY_HEALTH), "type"] = "health_centre"
     x, y = Transformer.from_crs(WGS84, METRIC_CRS, always_xy=True).transform(cand["lon"].values, cand["lat"].values)
     cand["x"], cand["y"] = x, y
 

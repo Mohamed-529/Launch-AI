@@ -1,4 +1,4 @@
-"""Pipeline entry point: `uv run citylyst-pipeline run --region surabaya --steps all`."""
+"""Pipeline entry point: `uv run launchgrid-pipeline run --region chennai --steps all`."""
 
 from __future__ import annotations
 
@@ -44,11 +44,11 @@ def _parse_steps(value: str) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    # Windows consoles default to a legacy code page; keep Indonesian place names printable.
+    # Windows consoles default to a legacy code page; keep Indian place names printable.
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    parser = argparse.ArgumentParser(prog="citylyst-pipeline")
+    parser = argparse.ArgumentParser(prog="launchgrid-pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="Run pipeline steps for one region")
     run.add_argument("--region", required=True, help="Region id from configs/regions/")

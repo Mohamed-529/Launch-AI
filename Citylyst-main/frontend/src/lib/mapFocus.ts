@@ -1,5 +1,5 @@
 import { cellToLatLng } from "h3-js";
-import type { AgentStepEvent, LngLat, MapAction } from "@/types/citylyst";
+import type { AgentStepEvent, LngLat, MapAction } from "@/types/launchgrid";
 
 /** Centre of an H3 cell as [lng, lat]: the point every score in the app describes. */
 export function cellCenter(h3Index: string): LngLat {

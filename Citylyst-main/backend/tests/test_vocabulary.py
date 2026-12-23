@@ -1,4 +1,4 @@
-"""Configs stay consistent with the controlled vocabulary, and campus labels group correctly."""
+"""Configs stay consistent with the controlled vocabulary, and Indian campus labels group correctly."""
 
 import pandas as pd
 import pytest
@@ -33,14 +33,12 @@ def test_every_business_type_has_a_sector_and_canonical_drivers():
 @pytest.mark.parametrize(
     ("label", "expected"),
     [
-        ("Fakultas Kedokteran UNAIR", "universitas airlangga"),
-        ("Kampus C Universitas Airlangga", "universitas airlangga"),
-        ("Software Engineering Telkom University Surabaya", "telkom university surabaya"),
-        ("FTEIC ITTelkom Surabaya", "telkom university surabaya"),
-        ("Teaching Farm - Universitas Peternakan Universitas Brawijaya", "universitas brawijaya"),
-        ("Fakultas Hukum Univ Brawijaya Malang", "universitas brawijaya malang"),
-        ("STIE Perbanas Surabaya", "universitas hayam wuruk perbanas"),
-        ("UIN Maliki", "universitas islam negeri maulana malik ibrahim malang"),
+        ("IIT Madras", "indian institute of technology madras"),
+        ("CEG Guindy", "anna university"),
+        ("IISc Bangalore", "indian institute of science bengaluru"),
+        ("IIIT Hyderabad", "international institute of information technology hyderabad"),
+        ("DU North Campus", "university of delhi"),
+        ("AIIMS Delhi", "all india institute of medical sciences new delhi"),
     ],
 )
 def test_institution_key(label, expected):
@@ -49,6 +47,6 @@ def test_institution_key(label, expected):
 
 
 def test_key_variants_merge_across_regions():
-    keys = pd.Series(["universitas brawijaya", "universitas brawijaya malang", "universitas surabaya"])
+    keys = pd.Series(["anna university", "anna university chennai", "university of hyderabad"])
     resolved = _resolve_keys(keys, known=set())
-    assert list(resolved) == ["universitas brawijaya", "universitas brawijaya", "universitas surabaya"]
+    assert list(resolved) == ["anna university", "anna university", "university of hyderabad"]

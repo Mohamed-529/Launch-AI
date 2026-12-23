@@ -90,33 +90,33 @@ describe("3D columns by zoom", () => {
 });
 
 describe("camera flight duration", () => {
-  const surabaya: [number, number] = [112.75, -7.28];
+  const chennai: [number, number] = [80.27, 13.08];
   const viewportPx: [number, number] = [680, 800];
   const at = (to: [number, number], toZoom = 14.4, fromZoom = 14.4) =>
-    flightDurationMs({ from: surabaya, to, fromZoom, toZoom, viewportPx });
+    flightDurationMs({ from: chennai, to, fromZoom, toZoom, viewportPx });
 
   test("going nowhere takes the minimum", () => {
-    assert.equal(at(surabaya), FLY_MIN_MS);
+    assert.equal(at(chennai), FLY_MIN_MS);
   });
 
   test("a hop to the neighbouring cell (about 350 m) stays short", () => {
-    const hop = at([112.75 + 350 / (111_320 * Math.cos((7.28 * Math.PI) / 180)), -7.28]);
+    const hop = at([80.27 + 350 / (111_320 * Math.cos((13.08 * Math.PI) / 180)), 13.08]);
     assert.ok(hop > FLY_MIN_MS && hop < 750, `hop took ${hop} ms`);
   });
 
   test("a flight across the city takes the maximum", () => {
-    assert.equal(at([112.63, -7.34]), FLY_MAX_MS);
+    assert.equal(at([80.15, 13.0]), FLY_MAX_MS);
   });
 
   test("two zoom levels alone are worth the full duration, one is worth half the range", () => {
-    assert.equal(at(surabaya, 14.4, 12.4), FLY_MAX_MS);
-    assert.equal(at(surabaya, 14.4, 13.4), (FLY_MIN_MS + FLY_MAX_MS) / 2);
+    assert.equal(at(chennai, 14.4, 12.4), FLY_MAX_MS);
+    assert.equal(at(chennai, 14.4, 13.4), (FLY_MIN_MS + FLY_MAX_MS) / 2);
   });
 
   test("a longer trip never takes less time, and the result stays within the limits", () => {
     let previous = 0;
     for (let metres = 0; metres <= 12_000; metres += 250) {
-      const ms = at([112.75, -7.28 + metres / 110_570]);
+      const ms = at([80.27, 13.08 + metres / 110_570]);
       assert.ok(ms >= previous, `${metres} m took ${ms} ms, less than a shorter trip`);
       assert.ok(ms >= FLY_MIN_MS && ms <= FLY_MAX_MS);
       previous = ms;
@@ -124,15 +124,15 @@ describe("camera flight duration", () => {
   });
 
   test("the same trip is shorter on a bigger map, where it crosses less of the screen", () => {
-    const to: [number, number] = [112.754, -7.283];
-    const small = flightDurationMs({ from: surabaya, to, fromZoom: 14.4, toZoom: 14.4, viewportPx: [375, 400] });
-    const large = flightDurationMs({ from: surabaya, to, fromZoom: 14.4, toZoom: 14.4, viewportPx: [1600, 900] });
+    const to: [number, number] = [80.274, 13.083];
+    const small = flightDurationMs({ from: chennai, to, fromZoom: 14.4, toZoom: 14.4, viewportPx: [375, 400] });
+    const large = flightDurationMs({ from: chennai, to, fromZoom: 14.4, toZoom: 14.4, viewportPx: [1600, 900] });
     assert.ok(large < small, `large ${large} ms, small ${small} ms`);
   });
 });
 
 describe("entrance sweep: distances", () => {
-  const origin: [number, number] = [112.75, -7.28];
+  const origin: [number, number] = [80.27, 13.08];
   const centre = latLngToCell(origin[1], origin[0], 9);
   const cells = gridDisk(centre, 8);
   const geometry = sweepGeometry(cells, origin);
@@ -217,7 +217,13 @@ describe("entrance sweep: state", () => {
 
 describe("the counted area drawn on the map", () => {
   test("uses the rings the backend sums for every catchment in the catalogue", () => {
-    for (const [radius, ring] of [[500, 1], [800, 2], [1000, 3], [1200, 4], [1500, 4]] as const) {
+    for (const [radius, ring] of [
+      [500, 1],
+      [800, 2],
+      [1000, 3],
+      [1200, 4],
+      [1500, 4],
+    ] as const) {
       assert.equal(ringForRadius(radius), ring, `${radius} m`);
     }
   });

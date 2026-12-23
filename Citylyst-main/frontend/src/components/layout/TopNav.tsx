@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowUpRight, Bookmark, Box, Square, Volume2, VolumeX } from "lucide-react";
 import { buttonClass, cx } from "@/components/blueprint/primitives";
-import { loadSavedLocale, type Locale, type MessageKey } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { CitySwitcher } from "./CitySwitcher";
-import type { AppMode } from "@/types/citylyst";
+import type { AppMode } from "@/types/launchgrid";
 
 export function BrandMark({ size = 26 }: { size?: number }) {
   return (
@@ -45,64 +45,18 @@ export function BrandMark({ size = 26 }: { size?: number }) {
   );
 }
 
-export function LocaleToggle() {
-  const { locale, setLocale } = useI18n();
-  useEffect(() => {
-    const saved = loadSavedLocale();
-    if (saved !== useWorkspaceStore.getState().locale) {
-      useWorkspaceStore.setState({ locale: saved });
-      if (typeof document !== "undefined") document.documentElement.lang = saved;
-    }
-  }, []);
-
-  return (
-    <div
-      role="group"
-      aria-label={locale === "id" ? "Bahasa antarmuka" : "Interface language"}
-      className="flex h-8 rounded-bp border border-hairline bg-surface p-0.5"
-    >
-      {(["en", "id"] as Locale[]).map((code) => {
-        const active = locale === code;
-        return (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={active}
-            onClick={() => setLocale(code)}
-            title={code === "id" ? "Ganti ke Bahasa Indonesia" : "Switch to English"}
-            className={cx(
-              "mono-label inline-flex items-center justify-center rounded-[2px] px-1.5 text-[10.5px] font-semibold uppercase transition-colors duration-200 ease-bp",
-              active ? "bg-ink text-surface" : "text-ink-2 hover:text-ink",
-            )}
-          >
-            {code}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function SfxToggle({ compact = false }: { compact?: boolean }) {
   const sfxEnabled = useWorkspaceStore((s) => s.sfxEnabled);
   const toggleSfx = useWorkspaceStore((s) => s.toggleSfx);
-  const { t, bi } = useI18n();
+  const { t } = useI18n();
   const Icon = sfxEnabled ? Volume2 : VolumeX;
   return (
     <button
       type="button"
       onClick={toggleSfx}
       aria-pressed={sfxEnabled}
-      aria-label={
-        sfxEnabled
-          ? bi("Turn interface sounds off", "Matikan suara antarmuka")
-          : bi("Turn interface sounds on", "Nyalakan suara antarmuka")
-      }
-      title={
-        sfxEnabled
-          ? bi("Interface sounds: On (click to mute)", "Suara antarmuka: Nyala (klik untuk matikan)")
-          : bi("Interface sounds: Off (click to enable)", "Suara antarmuka: Mati (klik untuk nyalakan)")
-      }
+      aria-label={sfxEnabled ? "Turn interface sounds off" : "Turn interface sounds on"}
+      title={sfxEnabled ? "Interface sounds: On (click to mute)" : "Interface sounds: Off (click to enable)"}
       className={cx(
         "mono-label inline-flex h-8 items-center justify-center gap-1.5 rounded-bp border transition-colors duration-200 ease-bp",
         compact ? "w-8 px-0" : "px-2",
@@ -118,11 +72,10 @@ export function SfxToggle({ compact = false }: { compact?: boolean }) {
 export function ViewToggle({ compact = false }: { compact?: boolean }) {
   const view3d = useWorkspaceStore((s) => s.view3d);
   const toggle3d = useWorkspaceStore((s) => s.toggle3d);
-  const { bi } = useI18n();
   return (
     <div
       role="group"
-      aria-label={bi("Map view", "Tampilan peta")}
+      aria-label="Map view"
       className={cx(
         "inline-flex overflow-hidden rounded-bp border border-hairline bg-surface",
         compact ? "h-7 shadow-float" : "h-8 p-0.5",
@@ -137,11 +90,7 @@ export function ViewToggle({ compact = false }: { compact?: boolean }) {
           type="button"
           aria-pressed={active}
           onClick={() => !active && toggle3d()}
-          title={
-            label === "3D"
-              ? bi("3D view: taller columns mean stronger local demand", "Tampilan 3D: kolom lebih tinggi berarti permintaan lebih kuat")
-              : bi("Flat 2D map", "Peta datar 2D")
-          }
+          title={label === "3D" ? "3D view: taller columns mean stronger local demand" : "Flat 2D map"}
           className={cx(
             "mono-label inline-flex items-center gap-1 transition-colors duration-150 ease-bp",
             compact ? "px-1.5" : "rounded-[2px] px-2",
@@ -181,11 +130,11 @@ const MODES: { id: AppMode; labelKey: MessageKey; shortKey: MessageKey; hintKey:
 export function ModeSwitcher({ className }: { className?: string }) {
   const mode = useWorkspaceStore((s) => s.mode);
   const setMode = useWorkspaceStore((s) => s.setMode);
-  const { t, bi } = useI18n();
+  const { t } = useI18n();
   return (
     <div
       role="group"
-      aria-label={bi("Analysis mode", "Mode analisis")}
+      aria-label="Analysis mode"
       className={cx("flex h-8 rounded-bp border border-hairline bg-surface p-0.5", className)}
     >
       {MODES.map((m) => {
@@ -212,10 +161,6 @@ export function ModeSwitcher({ className }: { className?: string }) {
   );
 }
 
-/**
- * Shared top bar. `variant="workspace"` adds the mode switcher and map
- * controls; on narrow screens the switcher drops to a second row.
- */
 export function ShortlistButton() {
   const count = useWorkspaceStore((s) => s.shortlist.length);
   const setShortlistOpen = useWorkspaceStore((s) => s.setShortlistOpen);
@@ -245,17 +190,16 @@ export function ShortlistButton() {
 
 export function TopNav({ variant = "site", active }: { variant?: "site" | "workspace"; active?: "home" | "methodology" }) {
   const isWorkspace = variant === "workspace";
-  const { t, bi } = useI18n();
+  const { t } = useI18n();
   let right: ReactNode;
   if (isWorkspace) {
     right = (
       <>
         <ShortlistButton />
-        <LocaleToggle />
         <Link
           href="/methodology"
           className={cx(buttonClass("ghost", "sm"), "px-2")}
-          title={bi("How scores are calculated and tested", "Cara skor dihitung dan diuji")}
+          title="How scores are calculated and tested"
         >
           <span className="hidden md:inline">{t("nav.howItWorks")}</span>
           <span className="md:hidden">{t("nav.guide")}</span>
@@ -275,7 +219,6 @@ export function TopNav({ variant = "site", active }: { variant?: "site" | "works
           <span className="sm:hidden">{t("nav.guide")}</span>
           <span className="hidden sm:inline">{t("nav.howItWorks")}</span>
         </Link>
-        <LocaleToggle />
         <span className="hidden sm:inline-flex">
           <SfxToggle compact />
         </span>
@@ -291,10 +234,10 @@ export function TopNav({ variant = "site", active }: { variant?: "site" | "works
     <header className="relative z-30 shrink-0 border-b border-hairline bg-surface">
       {/* Wraps instead of overflowing: below ~420 px the controls drop to a second row. */}
       <div className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
-        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Citylyst home">
+        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="LaunchGrid home">
           <BrandMark />
-          <span className="text-[15px] font-bold tracking-[0.04em]">CITYLYST</span>
-          {!isWorkspace && <span className="mono-label hidden text-ink-3 sm:inline">v0.3</span>}
+          <span className="text-[15px] font-bold tracking-[0.04em]">LAUNCHGRID</span>
+          {!isWorkspace && <span className="mono-label hidden text-ink-3 sm:inline">v1.0</span>}
         </Link>
         <CitySwitcher className="flex border-l border-hairline pl-2.5 sm:pl-3" />
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">{right}</div>

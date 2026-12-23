@@ -1,7 +1,7 @@
 import type { BreakEvenInputs } from "./breakEven.ts";
 import { OVERRIDE_KEYS } from "./calibration.ts";
 import { formatDecimal } from "./format.ts";
-import type { BreakEvenOverrides, BusinessPlan, DocumentSectionId, PlanOverrides } from "@/types/citylyst";
+import type { BreakEvenOverrides, BusinessPlan, DocumentSectionId, PlanOverrides } from "@/types/launchgrid";
 
 /**
  * Pure helpers for the business-plan document: which sections show and in what order, the plan inputs
@@ -71,14 +71,14 @@ export function sectionNumbers(
  */
 export function planOverridesFrom(
   sliders?: BreakEvenOverrides | null,
-  fieldRentIdr?: number | null,
+  fieldRentInr?: number | null,
 ): PlanOverrides {
   const out: PlanOverrides = {};
   for (const key of PLAN_KEYS) {
     const v = sliders?.[key];
     if (typeof v === "number" && Number.isFinite(v)) out[key] = v;
   }
-  if (typeof fieldRentIdr === "number" && Number.isFinite(fieldRentIdr)) out.monthly_rent_idr = fieldRentIdr;
+  if (typeof fieldRentInr === "number" && Number.isFinite(fieldRentInr)) out.monthly_rent_inr = fieldRentInr;
   return out;
 }
 
@@ -118,12 +118,12 @@ export function applyPlanOverrides(inputs: BreakEvenInputs, overrides?: PlanOver
  */
 export function overridesFromPlan(plan: BusinessPlan): PlanOverrides {
   const values: Record<(typeof PLAN_KEYS)[number], number> = {
-    initial_capital_idr: plan.capital.total_idr,
-    monthly_rent_idr: plan.monthly_costs.rent_idr,
-    staff_monthly_idr: plan.monthly_costs.staff_idr ?? 0,
-    other_monthly_costs_idr: plan.monthly_costs.other_idr,
-    owner_income_idr: plan.monthly_costs.owner_income_idr,
-    avg_ticket_idr: plan.unit_economics.avg_ticket_idr,
+    initial_capital_inr: plan.capital.total_inr,
+    monthly_rent_inr: plan.monthly_costs.rent_inr,
+    staff_monthly_inr: plan.monthly_costs.staff_inr ?? 0,
+    other_monthly_costs_inr: plan.monthly_costs.other_inr,
+    owner_income_inr: plan.monthly_costs.owner_income_inr,
+    avg_ticket_inr: plan.unit_economics.avg_ticket_inr,
     gross_margin_pct: plan.unit_economics.gross_margin_pct,
     payback_months: plan.break_even.payback_months_target,
   };
@@ -141,9 +141,9 @@ export function paybackLabel(months: number | null, unit: string): string {
   return `${Number.isInteger(months) ? months : formatDecimal(months)} ${unit}`;
 }
 
-const CITY_PREFIX = /^(kota|kabupaten|kab\.?|city of)\s+/i;
+const CITY_PREFIX = /^(greater|nct of|city of)\s+/i;
 
-/** "Laundry (kiloan)" → "Laundry", "coffee shop" → "Coffee-Shop", "Kota Malang" → "Malang". ASCII only. */
+/** "Laundry & Dry Cleaning" → "Laundry-Dry-Cleaning", "coffee shop" → "Coffee-Shop", "Greater Chennai" → "Chennai". ASCII only. */
 export function asciiSlug(text: string): string {
   return text
     .replace(/\(.*?\)/g, " ")
@@ -159,21 +159,17 @@ export function asciiSlug(text: string): string {
 }
 
 /**
- * The print/PDF file name: `Business-Plan-Laundry-Lumajang` when the document carries the plan figures,
+ * The print/PDF file name: `Business-Plan-Laundry-Hyderabad` when the document carries the plan figures,
  * `Business-Analysis-…` when it is the location analysis alone. Browsers use the page title as the PDF name.
  */
 export function documentFileName(opts: {
   isPlan: boolean;
   businessName: string;
   cityLabel: string;
-  locale?: "en" | "id";
+  locale?: "en";
 }): string {
   const kind =
-    opts.locale === "id"
-      ? opts.isPlan
-        ? "Rencana-Bisnis"
-        : "Analisis-Lokasi"
-      : opts.isPlan
+    opts.isPlan
         ? "Business-Plan"
         : "Business-Analysis";
   const parts = [kind, asciiSlug(opts.businessName), asciiSlug(opts.cityLabel)].filter(Boolean);

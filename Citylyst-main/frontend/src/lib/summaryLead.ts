@@ -3,9 +3,9 @@
  *
  * The lead is the first `maxSentences` sentences. A sentence ends at ".", "!" or "?" followed by a space
  * and a capital letter, digit or opening quote/bracket; decimals ("91.9") and abbreviations common in
- * Indonesian addresses and money ("Jl. Raya", "Rp. 50 juta", "dll. Lalu") do not end one.
+ * Indian addresses and money ("No. 14", "₹10L", "etc. Next") do not end one.
  */
-const ABBREVIATIONS = /(?:^|\s)(?:jl|jln|no|rp|dll|dsb|dkk|tsb|st|dr|mr|mrs|ms|vs|e\.g|i\.e|etc|kec|kel|kab)\.$/i;
+const ABBREVIATIONS = /(?:^|\s)(?:no|rs|st|dr|mr|mrs|ms|vs|e\.g|i\.e|etc|rd|ave|blk|sec)\.$/i;
 const BOUNDARY = /[.!?]["')\]]?\s+(?=["'(\[]?[A-Z0-9À-Ý])/g;
 
 export function splitSentences(text: string): string[] {

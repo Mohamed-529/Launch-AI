@@ -17,18 +17,18 @@ import {
 import { Button, MonoLabel, cx } from "@/components/blueprint/primitives";
 import { CITY_SWITCHING, DEFAULT_CITY, cityMeta, featuredAreaNames, useCurrentCity } from "@/lib/city";
 import { NEAR_ANCHOR_LABELS, intentNotes, readIntent, savePendingLaunch } from "@/lib/intent";
-import { formatCoord, formatIdr, formatUsdApprox } from "@/lib/format";
-import { parseArea, parseBudgetIdr, parseDistanceKm } from "@/lib/query";
+import { formatCoord, formatInr, formatUsdApprox } from "@/lib/format";
+import { parseArea, parseBudgetInr, parseDistanceKm } from "@/lib/query";
 import { useI18n } from "@/lib/useI18n";
-import { MR_A_PRESET, useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { AppMode, BusinessType, CityProfile, IntentResult } from "@/types/citylyst";
+import { ARJUN_PRESET, useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import type { AppMode, BusinessType, CityProfile, IntentResult } from "@/types/launchgrid";
 import { PlaceSearchBox } from "./PlaceSearchBox";
 import { ProfileIntake, profileSummary } from "./ProfileIntake";
 
-const BUDGET_MIN = 5;
-const BUDGET_MAX = 250;
-const BUDGET_STEP = 5;
-const BUDGET_PRESETS = [25, 50, 100];
+const BUDGET_MIN = 2;
+const BUDGET_MAX = 50;
+const BUDGET_STEP = 1;
+const BUDGET_PRESETS = [5, 10, 20];
 
 type CategoryGroup = "all" | "food" | "service" | "retail";
 
@@ -53,66 +53,56 @@ const GOALS: {
   id: AppMode;
   Icon: typeof Sparkles;
   titleEn: string;
-  titleId: string;
   subEn: string;
-  subId: string;
 }[] = [
   {
     id: "recommend",
     Icon: Sparkles,
     titleEn: "Find ideas",
-    titleId: "Cari ide usaha",
     subEn: "Start from budget",
-    subId: "Mulai dari modal",
   },
   {
     id: "find_location",
     Icon: Search,
     titleEn: "Find a spot",
-    titleId: "Cari lokasi",
     subEn: "Pick a business",
-    subId: "Sudah tahu usaha",
   },
   {
     id: "inspect_point",
     Icon: MapPin,
     titleEn: "Check my spot",
-    titleId: "Cek tempatku",
     subEn: "Have a place",
-    subId: "Sudah punya tempat",
   },
   {
     id: "service_desert",
     Icon: Compass,
     titleEn: "Low rivalry",
-    titleId: "Minim pesaing",
     subEn: "Missing services",
-    subId: "Area belum terlayani",
   },
 ];
 
 function GoalPicker({ compact = false }: { compact?: boolean }) {
   const mode = useWorkspaceStore((s) => s.mode);
   const setMode = useWorkspaceStore((s) => s.setMode);
-  const { locale, bi } = useI18n();
+  const { locale } = useI18n();
 
   if (compact) {
     return (
       <div
         role="group"
-        aria-label={bi("What would you like to do?", "Apa yang ingin kamu cari?")}
+        aria-label={"What would you like to do?"}
         className="grid grid-cols-4 gap-1 border-b border-hairline bg-canvas px-2.5 py-2"
       >
         {GOALS.map((goal) => {
           const active = goal.id === mode;
           const Icon = goal.Icon;
-          const label = locale === "id" ? goal.titleId : goal.titleEn;
+          const label = goal.titleEn;
           return (
             <button
               key={goal.id}
               type="button"
               aria-pressed={active}
-              title={locale === "id" ? `${goal.titleId} — ${goal.subId}` : `${goal.titleEn} — ${goal.subEn}`}
+              title={`${goal.titleEn} — ${goal.subEn}`}
               onClick={() => setMode(goal.id)}
               className={cx(
                 "flex flex-col items-center justify-center gap-0.5 rounded-bp border px-1 py-1.5 text-center transition-colors duration-150 ease-bp",
@@ -133,11 +123,11 @@ function GoalPicker({ compact = false }: { compact?: boolean }) {
   return (
     <div className="border-b border-hairline bg-canvas px-3.5 pb-3 pt-3">
       <p className="text-[12px] font-medium text-ink-2">
-        {bi("Choose how you want to start", "Pilih cara memulai")}
+        {"Choose how you want to start"}
       </p>
       <div
         role="group"
-        aria-label={bi("Choose how you want to start", "Pilih cara memulai")}
+        aria-label={"Choose how you want to start"}
         className="mt-2 grid grid-cols-2 gap-1.5"
       >
         {GOALS.map((goal) => {
@@ -164,7 +154,7 @@ function GoalPicker({ compact = false }: { compact?: boolean }) {
               />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12.5px] font-semibold leading-tight">
-                  {locale === "id" ? goal.titleId : goal.titleEn}
+                  {goal.titleEn}
                 </span>
                 <span
                   className={cx(
@@ -172,7 +162,7 @@ function GoalPicker({ compact = false }: { compact?: boolean }) {
                     active ? "text-surface/75" : "text-ink-3",
                   )}
                 >
-                  {locale === "id" ? goal.subId : goal.subEn}
+                  {goal.subEn}
                 </span>
               </span>
             </button>
@@ -186,11 +176,11 @@ function GoalPicker({ compact = false }: { compact?: boolean }) {
 /* --------------------------------------------------------- shared fields */
 
 function BudgetField({ stepNumber }: { stepNumber?: string }) {
-  const budgetIdr = useWorkspaceStore((s) => s.budgetIdr);
+  const budgetInr = useWorkspaceStore((s) => s.budgetInr);
   const setBudget = useWorkspaceStore((s) => s.setBudget);
-  const { locale, t, bi } = useI18n();
+  const { t } = useI18n();
   const id = useId();
-  const millions = budgetIdr / 1e6;
+  const lakhs = budgetInr / 1e5;
 
   return (
     <div>
@@ -203,47 +193,47 @@ function BudgetField({ stepNumber }: { stepNumber?: string }) {
           )}
           {t("composer.budget")}
         </label>
-        {locale === "en" && <span className="font-mono text-[11px] text-ink-3">{formatUsdApprox(budgetIdr)}</span>}
+        <span className="font-mono text-[11px] text-ink-3">{formatUsdApprox(budgetInr)}</span>
       </div>
       <div className="mt-1.5 flex items-center gap-2">
         <div className="flex h-9 w-[124px] shrink-0 items-center rounded-bp border border-hairline bg-surface focus-within:border-strong focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-blueprint">
-          <span className="pl-2 font-mono text-[11px] text-ink-3">Rp</span>
+          <span className="pl-2 font-mono text-[11px] text-ink-3">₹</span>
           <input
             id={id}
             type="number"
             inputMode="decimal"
             min={1}
-            max={5000}
-            step={5}
-            value={Number.isFinite(millions) ? millions : ""}
+            max={500}
+            step={1}
+            value={Number.isFinite(lakhs) ? lakhs : ""}
             onChange={(event) => {
               const next = Number(event.target.value);
-              if (Number.isFinite(next) && next >= 0) setBudget(next * 1e6);
+              if (Number.isFinite(next) && next >= 0) setBudget(next * 1e5);
             }}
             className="tnum w-full min-w-0 bg-transparent px-1.5 text-right font-mono text-[13px] font-medium text-ink outline-none"
           />
-          <span className="pr-2 font-mono text-[11px] text-ink-3">{bi("M", "jt")}</span>
+          <span className="pr-2 font-mono text-[11px] text-ink-3">L</span>
         </div>
         <input
           type="range"
-          aria-label={bi("Starting budget in million rupiah", "Modal awal dalam juta rupiah")}
+          aria-label="Starting budget in INR lakhs"
           min={BUDGET_MIN}
           max={BUDGET_MAX}
           step={BUDGET_STEP}
-          value={Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, millions))}
-          onChange={(event) => setBudget(Math.round(Number(event.target.value) / BUDGET_STEP) * BUDGET_STEP * 1e6)}
+          value={Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, lakhs))}
+          onChange={(event) => setBudget(Math.round(Number(event.target.value) / BUDGET_STEP) * BUDGET_STEP * 1e5)}
           className="bp-range"
-          style={rangeFill(Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, millions)), BUDGET_MIN, BUDGET_MAX)}
+          style={rangeFill(Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, lakhs)), BUDGET_MIN, BUDGET_MAX)}
         />
       </div>
       <div className="mt-1.5 flex items-center gap-1.5">
         {BUDGET_PRESETS.map((preset) => {
-          const active = Math.round(millions) === preset;
+          const active = Math.round(lakhs) === preset;
           return (
             <button
               key={preset}
               type="button"
-              onClick={() => setBudget(preset * 1e6)}
+              onClick={() => setBudget(preset * 1e5)}
               className={cx(
                 "flex-1 rounded-bp border py-1 font-mono text-[11.5px] transition-colors duration-150 ease-bp",
                 active
@@ -251,7 +241,7 @@ function BudgetField({ stepNumber }: { stepNumber?: string }) {
                   : "border-hairline bg-surface text-ink-2 hover:border-strong hover:text-ink",
               )}
             >
-              Rp{preset} {bi("M", "jt")}
+              ₹{preset}L
             </button>
           );
         })}
@@ -271,7 +261,7 @@ function HomeDisclosure() {
   const setHome = useWorkspaceStore((s) => s.setHome);
   const setMaxDistance = useWorkspaceStore((s) => s.setMaxDistance);
   const flyTo = useWorkspaceStore((s) => s.flyTo);
-  const { t, bi } = useI18n();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const id = useId();
 
@@ -279,10 +269,10 @@ function HomeDisclosure() {
     if (pinMode) setOpen(true);
   }, [pinMode]);
 
-  const nearLabel = nearAnchorType ? bi(...NEAR_ANCHOR_LABELS[nearAnchorType]) : null;
+  const nearLabel = nearAnchorType ? NEAR_ANCHOR_LABELS[nearAnchorType] : null;
   const activeSummary =
     [
-      home ? `${homeLabel ?? formatCoord(home[1], home[0], 3)} · ${bi(`max ${maxDistanceKm} km`, `maks ${maxDistanceKm} km`)}` : null,
+      home ? `${homeLabel ?? formatCoord(home[1], home[0], 3)} · ${`max ${maxDistanceKm} km`}` : null,
       nearLabel,
     ]
       .filter(Boolean)
@@ -300,7 +290,7 @@ function HomeDisclosure() {
           <MapPin aria-hidden size={13} strokeWidth={1.75} className={cx("shrink-0", home ? "text-blueprint" : "text-ink-3")} />
           <span className="min-w-0 flex-1">
             <span className="block text-[12.5px] font-medium text-ink">
-              {bi("Search near a specific area", "Fokus dekat rumah / area tertentu")}
+              {"Search near a specific area"}
             </span>
             <span
               className={cx(
@@ -308,7 +298,7 @@ function HomeDisclosure() {
                 home || nearAnchorType ? "font-medium text-blueprint" : "text-ink-3",
               )}
             >
-              {activeSummary ?? bi("Optional — search whole city by default", "Opsional — bawaan mencari seluruh kota")}
+              {activeSummary ?? "Optional — search whole city by default"}
             </span>
           </span>
           <ChevronDown
@@ -322,7 +312,7 @@ function HomeDisclosure() {
           <button
             type="button"
             onClick={() => setHome(null)}
-            aria-label={bi("Remove home pin", "Hapus pin area")}
+            aria-label={"Remove home pin"}
             className="flex size-7 shrink-0 items-center justify-center rounded-bp text-ink-3 hover:bg-subtle hover:text-ink"
           >
             <X aria-hidden size={13} strokeWidth={1.75} />
@@ -333,16 +323,13 @@ function HomeDisclosure() {
         <div className="mt-1 flex pl-[21px]">
           <span
             className="inline-flex items-center gap-1 rounded-full border border-blueprint/40 bg-surface py-0.5 pl-2 pr-0.5 text-[11.5px] font-medium text-blueprint"
-            title={bi(
-              "Only spots within 1 km of one of the main places of this kind on the map",
-              "Hanya titik dalam 1 km dari salah satu tempat utama jenis ini di peta",
-            )}
+            title={"Only spots within 1 km of one of the main places of this kind on the map"}
           >
             {nearLabel} · ≤1 km
             <button
               type="button"
               onClick={() => setNearAnchorType(null)}
-              aria-label={bi(`Remove the condition: ${nearLabel}`, `Hapus syarat: ${nearLabel}`)}
+              aria-label={`Remove the condition: ${nearLabel}`}
               className="flex size-5 items-center justify-center rounded-full text-blueprint hover:bg-subtle"
             >
               <X aria-hidden size={11} strokeWidth={2} />
@@ -357,9 +344,9 @@ function HomeDisclosure() {
             compact
             clearOnSelect
             placeholder={t("composer.searchPlace")}
-            ariaLabel={bi("Search a place to set as your home pin", "Cari tempat untuk dijadikan pin rumah")}
+            ariaLabel={"Search a place to set as your home pin"}
             onSelect={(place) => {
-              setHome(place.position, bi(`near ${place.name}`, `dekat ${place.name}`));
+              setHome(place.position, `near ${place.name}`);
               flyTo(place.position, 13.8);
             }}
           />
@@ -382,7 +369,7 @@ function HomeDisclosure() {
                 <button
                   type="button"
                   onClick={() => setHome(null)}
-                  aria-label={bi("Remove home pin", "Hapus pin rumah")}
+                  aria-label={"Remove home pin"}
                   className="flex size-7 shrink-0 items-center justify-center rounded-bp text-ink-3 hover:bg-subtle hover:text-ink"
                 >
                   <X aria-hidden size={14} strokeWidth={1.5} />
@@ -419,7 +406,7 @@ function HomeDisclosure() {
 
 function ProfileDisclosure() {
   const profile = useWorkspaceStore((s) => s.profile);
-  const { locale, t, bi } = useI18n();
+  const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const summary = profileSummary(profile, locale);
 
@@ -440,7 +427,7 @@ function ProfileDisclosure() {
         <span className="min-w-0 flex-1">
           <span className="block text-[12.5px] font-medium text-ink">{t("composer.personalize")}</span>
           <span className={cx("block truncate text-[11.5px]", summary ? "text-ink-2" : "text-ink-3")}>
-            {summary || bi("Optional — skills, time, risk & income goal", "Opsional — keahlian, waktu, risiko & target")}
+            {summary || "Optional — skills, time, risk & income goal"}
           </span>
         </span>
         <ChevronDown
@@ -485,17 +472,17 @@ function RunButton({ label, disabled, onRun }: { label: string; disabled?: boole
 function RecommendForm({ city }: { city: CityProfile | null }) {
   const cityId = useCurrentCity();
   const queryText = useWorkspaceStore((s) => s.queryText);
-  const budgetIdr = useWorkspaceStore((s) => s.budgetIdr);
+  const budgetInr = useWorkspaceStore((s) => s.budgetInr);
   const runStatus = useWorkspaceStore((s) => s.runStatus);
   const setQueryText = useWorkspaceStore((s) => s.setQueryText);
   const setBudget = useWorkspaceStore((s) => s.setBudget);
   const setHome = useWorkspaceStore((s) => s.setHome);
   const setMaxDistance = useWorkspaceStore((s) => s.setMaxDistance);
-  const applyMrAPreset = useWorkspaceStore((s) => s.applyMrAPreset);
+  const applyArjunPreset = useWorkspaceStore((s) => s.applyArjunPreset);
   const applyIntent = useWorkspaceStore((s) => s.applyIntent);
   const clearBusinessPreference = useWorkspaceStore((s) => s.clearBusinessPreference);
   const run = useWorkspaceStore((s) => s.run);
-  const { locale, t, bi, bizName } = useI18n();
+  const { locale, t, bizName } = useI18n();
   const [noteOpen, setNoteOpen] = useState(() => queryText.trim().length > 0);
   const [understood, setUnderstood] = useState<string[]>([]);
   const [otherCity, setOtherCity] = useState<{ id: string; intent: IntentResult; text: string } | null>(null);
@@ -522,20 +509,20 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
     setQueryText(text);
     // Instant local read (digits, words, area names), then the backend's fuller read once typing pauses.
     const notes: string[] = [];
-    const budget = parseBudgetIdr(text);
+    const budget = parseBudgetInr(text);
     if (budget) {
       setBudget(budget);
-      notes.push(formatIdr(budget));
+      notes.push(formatInr(budget));
     }
     const area = city ? parseArea(text, city.area_names) : null;
     if (area) {
-      setHome(area.position, bi(`near ${area.name}`, `dekat ${area.name}`));
-      notes.push(bi(`near ${area.name}`, `dekat ${area.name}`));
+      setHome(area.position, `near ${area.name}`);
+      notes.push(`near ${area.name}`);
     }
     const km = parseDistanceKm(text);
     if (km) {
       setMaxDistance(Math.min(10, Math.max(1, km)));
-      notes.push(bi(`max ${km} km`, `maks ${km} km`));
+      notes.push(`max ${km} km`);
     }
     setUnderstood(notes);
     setOtherCity(null);
@@ -581,10 +568,7 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] leading-snug text-ink-2">
-        {bi(
-          `Enter your starting budget to see the top 5 business opportunities in ${cityMeta(cityId).label}.`,
-          `Masukkan modal awalmu untuk melihat 5 peluang usaha teratas di ${cityMeta(cityId).label}.`,
-        )}
+        {`Enter your starting budget to see the top 5 business opportunities in ${cityMeta(cityId).label}.`}
       </p>
 
       <BudgetField />
@@ -609,10 +593,10 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
             />
             <span className="min-w-0 flex-1">
               <span className="block text-[12.5px] font-medium text-ink">
-                {bi("Add a custom note", "Tulis rencana / catatan bebas")}
+                {"Add a custom note"}
               </span>
               <span className="block truncate text-[11.5px] text-ink-3">
-                {queryText.trim() || bi("Optional — e.g. near a campus or quiet street", "Opsional — mis. dekat kampus atau jalan ramai")}
+                {queryText.trim() || "Optional — e.g. near a campus or quiet street"}
               </span>
             </span>
             <ChevronDown
@@ -635,15 +619,12 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void submit();
                 }}
-                placeholder={bi(
-                  `e.g. I have Rp50M, want a food business near ${exampleArea}, max 3 km, not laundry`,
-                  `mis. Modal 50 juta, mau buka kuliner dekat ${exampleArea}, maks 3 km, bukan laundry`,
-                )}
+                placeholder={`e.g. I have ₹10L, want a food business near ${exampleArea}, max 3 km, not laundry`}
                 className="block w-full resize-none rounded-bp border border-hairline bg-surface px-2.5 py-2 text-[13px] leading-snug text-ink placeholder:text-ink-3 focus:border-strong"
               />
               {understood.length > 0 && (
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-ink-3">
-                  {bi("Detected:", "Terbaca:")}
+                  {"Detected:"}
                   {understood.map((note) => (
                     <span
                       key={note}
@@ -656,10 +637,7 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
               )}
               {otherCity && (
                 <p role="status" className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-ink-2">
-                  {bi(
-                    `This note is about ${cityMeta(otherCity.id).label}.`,
-                    `Catatan ini menyebut ${cityMeta(otherCity.id).label}.`,
-                  )}
+                  {`This note is about ${cityMeta(otherCity.id).label}.`}
                   <button
                     type="button"
                     onClick={() => {
@@ -668,7 +646,7 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
                     }}
                     className="rounded-bp border border-strong bg-surface px-1.5 py-0.5 font-medium text-ink hover:bg-subtle"
                   >
-                    {bi(`Switch to ${cityMeta(otherCity.id).label} & run`, `Pindah ke ${cityMeta(otherCity.id).label} & jalankan`)}
+                    {`Switch to ${cityMeta(otherCity.id).label} & run`}
                   </button>
                 </p>
               )}
@@ -679,8 +657,8 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
 
       <div className="space-y-2 pt-0.5">
         <RunButton
-          label={reading ? bi("Reading your note…", "Membaca catatanmu…") : t("composer.recommendBtn")}
-          disabled={budgetIdr <= 0 || reading}
+          label={reading ? "Reading your note…" : t("composer.recommendBtn")}
+          disabled={budgetInr <= 0 || reading}
           onRun={() => void submit()}
         />
         {runStatus === "idle" && (
@@ -688,10 +666,10 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
             type="button"
             onClick={() => {
               if (CITY_SWITCHING && cityId !== DEFAULT_CITY) {
-                window.location.assign(`/explore?city=${DEFAULT_CITY}&preset=mr-a`);
+                window.location.assign(`/explore?city=${DEFAULT_CITY}&preset=arjun`);
                 return;
               }
-              applyMrAPreset();
+              applyArjunPreset();
               setUnderstood([]);
               void useWorkspaceStore.getState().run();
             }}
@@ -699,10 +677,10 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
           >
             <span className="min-w-0">
               <span className="block text-[12px] font-medium text-ink">
-                {bi("New here? Try Mr. A's Rp50M story", "Baru mencoba? Lihat contoh Pak A")}
+                {"New here? Try Arjun's ₹10L story"}
               </span>
               <span className="block text-[11px] text-ink-3">
-                {bi(`Pre-filled ${MR_A_PRESET.label} example`, "Langsung simulasi modal pesangon Rp50 juta")}
+                {`Pre-filled ${ARJUN_PRESET.label} example`}
               </span>
             </span>
             <Play aria-hidden size={13} strokeWidth={1.75} className="shrink-0 text-signal-text" />
@@ -719,15 +697,14 @@ function RecommendForm({ city }: { city: CityProfile | null }) {
 function PremisesChoice() {
   const owns = useWorkspaceStore((s) => s.profile.assets?.includes("owns_space") ?? false);
   const toggleAsset = useWorkspaceStore((s) => s.toggleAsset);
-  const { bi } = useI18n();
   const options = [
-    { own: true, label: bi("I own it (no rent)", "Milik sendiri (sewa Rp0)") },
-    { own: false, label: bi("I would rent it", "Masih menyewa") },
+    { own: true, label: "I own it (no rent)" },
+    { own: false, label: "I would rent it" },
   ];
   return (
     <div>
-      <p className="text-[13px] font-semibold text-ink">{bi("Is the place yours?", "Tempatnya milik sendiri?")}</p>
-      <div role="group" aria-label={bi("Is the place yours?", "Tempatnya milik sendiri?")} className="mt-1.5 grid grid-cols-2 gap-1.5">
+      <p className="text-[13px] font-semibold text-ink">{"Is the place yours?"}</p>
+      <div role="group" aria-label={"Is the place yours?"} className="mt-1.5 grid grid-cols-2 gap-1.5">
         {options.map((option) => (
           <button
             key={String(option.own)}
@@ -755,15 +732,11 @@ function InspectForm({ city }: { city: CityProfile | null }) {
   const inspectPoint = useWorkspaceStore((s) => s.inspectPoint);
   const inspectAt = useWorkspaceStore((s) => s.inspectAt);
   const result = useWorkspaceStore((s) => s.result);
-  const { bi } = useI18n();
 
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] leading-snug text-ink-2">
-        {bi(
-          "Already have a shop-house, garage, or empty lot? Search its landmark or tap directly on the map.",
-          "Sudah punya ruko, garasi, atau lahan? Cari nama area di bawah atau klik langsung titiknya di peta.",
-        )}
+        {"Already have a shop-house, garage, or empty lot? Search its landmark or tap directly on the map."}
       </p>
 
       <div>
@@ -771,14 +744,11 @@ function InspectForm({ city }: { city: CityProfile | null }) {
           <span className="inline-flex size-4 items-center justify-center rounded-[2px] bg-ink font-mono text-[10px] text-surface">
             1
           </span>
-          {bi("Pick your spot", "Pilih titik lokasi")}
+          {"Pick your spot"}
         </p>
         <PlaceSearchBox
-          placeholder={bi(
-            `Search area or landmark, e.g. ${featuredAreaNames(cityId, city?.featured_areas).slice(0, 2).join(", ")}…`,
-            `Cari kelurahan atau landmark, mis. ${featuredAreaNames(cityId, city?.featured_areas).slice(0, 2).join(", ")}…`,
-          )}
-          ariaLabel={bi("Search neighborhood or landmark to inspect", "Cari kelurahan atau landmark untuk dicek")}
+          placeholder={`Search area or landmark, e.g. ${featuredAreaNames(cityId, city?.featured_areas).slice(0, 2).join(", ")}…`}
+          ariaLabel={"Search neighborhood or landmark to inspect"}
           className="mt-1.5"
           onSelect={(place) => {
             flyTo(place.position, 14.3, 15);
@@ -787,11 +757,8 @@ function InspectForm({ city }: { city: CityProfile | null }) {
         />
         <p className="mt-1.5 text-[11.5px] text-ink-3">
           {inspectPoint
-            ? bi(
-                `Selected: ${result?.inspected_point?.area_name ?? formatCoord(inspectPoint[1], inspectPoint[0], 3)}. Click another spot on the map to move it.`,
-                `Titik terpilih: ${result?.inspected_point?.area_name ?? formatCoord(inspectPoint[1], inspectPoint[0], 3)}. Klik titik lain di peta untuk memindahkan.`,
-              )
-            : bi("Or click any spot directly on the map.", "Atau langsung klik titik mana saja di peta.")}
+            ? `Selected: ${result?.inspected_point?.area_name ?? formatCoord(inspectPoint[1], inspectPoint[0], 3)}. Click another spot on the map to move it.`
+            : "Or click any spot directly on the map."}
         </p>
       </div>
 
@@ -802,7 +769,7 @@ function InspectForm({ city }: { city: CityProfile | null }) {
       {inspectPoint && (
         <Button variant="secondary" className="w-full" onClick={() => void inspectAt(inspectPoint)}>
           <Play aria-hidden size={13} strokeWidth={1.75} />
-          {bi("Update results for this spot", "Perbarui hasil untuk titik ini")}
+          {"Update results for this spot"}
         </Button>
       )}
     </div>
@@ -815,7 +782,7 @@ function DesertForm({ businessTypes }: { businessTypes: BusinessType[] }) {
   const desertBusinessId = useWorkspaceStore((s) => s.desertBusinessId);
   const runServiceDeserts = useWorkspaceStore((s) => s.runServiceDeserts);
   const runStatus = useWorkspaceStore((s) => s.runStatus);
-  const { t, bi, bizShort } = useI18n();
+  const { t, bizShort } = useI18n();
   // Daily needs first (what "all essential services" scans), then the other businesses one by one.
   const essentials = businessTypes
     .filter((b) => b.competition_pattern === "dispersed")
@@ -824,19 +791,16 @@ function DesertForm({ businessTypes }: { businessTypes: BusinessType[] }) {
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] leading-snug text-ink-2">
-        {bi(
-          "Find busy residential neighborhoods where everyday services (like a pharmacy, laundry, or repair shop) are still missing.",
-          "Temukan permukiman padat warga yang belum tercatat memiliki layanan harian seperti apotek, laundry, atau bengkel.",
-        )}
+        {"Find busy residential neighborhoods where everyday services (like a pharmacy, laundry, or repair shop) are still missing."}
       </p>
 
       <div>
         <p className="text-[13px] font-semibold text-ink">
-          {bi("Which everyday service?", "Pilih kebutuhan harian")}
+          {"Which everyday service?"}
         </p>
         <div
           role="group"
-          aria-label={bi("Everyday service category", "Kategori kebutuhan harian")}
+          aria-label={"Everyday service category"}
           className="mt-1.5 grid grid-cols-2 gap-1.5"
         >
           <button
@@ -858,7 +822,7 @@ function DesertForm({ businessTypes }: { businessTypes: BusinessType[] }) {
                 desertBusinessId === null ? "text-surface/75" : "text-ink-3",
               )}
             >
-              {bi("Pharmacy, groceries, laundry, motorbike repair, haircut", "Apotek, kelontong, laundry, bengkel motor, pangkas rambut")}
+              {"Pharmacy, groceries, laundry, motorbike repair, haircut"}
             </span>
           </button>
           {essentials.map((b) => {
@@ -879,7 +843,7 @@ function DesertForm({ businessTypes }: { businessTypes: BusinessType[] }) {
                   {bizShort(b.id, b.short_name)}
                 </span>
                 <span className={cx("block text-[10.5px]", active ? "text-surface/75" : "text-ink-3")}>
-                  {bi(`0 within ${b.catchment_radius_m} m`, `0 dlm ${b.catchment_radius_m} m`)}
+                  {`0 within ${b.catchment_radius_m} m`}
                 </span>
               </button>
             );
@@ -890,7 +854,7 @@ function DesertForm({ businessTypes }: { businessTypes: BusinessType[] }) {
       <BudgetField />
       <HomeDisclosure />
       <ProfileDisclosure />
-      <RunButton label={bi("Scan underserved areas", "Cari area minim pesaing")} />
+      <RunButton label={"Scan underserved areas"} />
     </div>
   );
 }
@@ -901,14 +865,14 @@ function FindForm({ businessTypes }: { businessTypes: BusinessType[] }) {
   const findBusinessId = useWorkspaceStore((s) => s.findBusinessId);
   const findLocationsFor = useWorkspaceStore((s) => s.findLocationsFor);
   const runStatus = useWorkspaceStore((s) => s.runStatus);
-  const { bi, bizShort } = useI18n();
+  const { bizShort } = useI18n();
   const [group, setGroup] = useState<CategoryGroup>("all");
 
   const groups: { id: CategoryGroup; label: string }[] = [
-    { id: "all", label: bi(`All (${businessTypes.length})`, `Semua (${businessTypes.length})`) },
-    { id: "food", label: bi("Food", "Kuliner") },
-    { id: "service", label: bi("Services", "Jasa") },
-    { id: "retail", label: bi("Shops", "Toko") },
+    { id: "all", label: `All (${businessTypes.length})` },
+    { id: "food", label: "Food" },
+    { id: "service", label: "Services" },
+    { id: "retail", label: "Shops" },
   ];
 
   const visible =
@@ -917,14 +881,11 @@ function FindForm({ businessTypes }: { businessTypes: BusinessType[] }) {
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] leading-snug text-ink-2">
-        {bi(
-          "Pick the business you want to open. We will show areas with strong demand and fewer rivals than similar areas.",
-          "Pilih jenis usaha yang ingin kamu buka. Kami tunjukkan lokasi dengan permintaan tinggi dan pesaing lebih sedikit dari area mirip.",
-        )}
+        {"Pick the business you want to open. We will show areas with strong demand and fewer rivals than similar areas."}
       </p>
 
       <div>
-        <div role="tablist" aria-label={bi("Filter business categories", "Filter kategori usaha")} className="flex gap-1">
+        <div role="tablist" aria-label={"Filter business categories"} className="flex gap-1">
           {groups.map((g) => {
             const active = group === g.id;
             return (
@@ -949,12 +910,12 @@ function FindForm({ businessTypes }: { businessTypes: BusinessType[] }) {
 
         <div
           role="group"
-          aria-label={bi("Business type", "Jenis usaha")}
+          aria-label={"Business type"}
           className="mt-2 grid grid-cols-2 gap-1.5"
         >
           {visible.map((b) => {
             const active = b.id === findBusinessId;
-            const minLabel = formatIdr(b.capital_min_idr).replace(/^IDR\s*/, "Rp");
+            const minLabel = formatInr(b.capital_min_inr).replace(/^INR\s*/, "Rp");
             return (
               <button
                 key={b.id}
@@ -971,7 +932,7 @@ function FindForm({ businessTypes }: { businessTypes: BusinessType[] }) {
                   {bizShort(b.id, b.short_name)}
                 </span>
                 <span className={cx("mt-0.5 block text-[10.5px]", active ? "text-surface/75" : "text-ink-3")}>
-                  {bi("From", "Mulai")} {minLabel}
+                  {"From"} {minLabel}
                 </span>
               </button>
             );
@@ -999,7 +960,7 @@ export function QueryComposer({
   const runStatus = useWorkspaceStore((s) => s.runStatus);
   const lastRequest = useWorkspaceStore((s) => s.lastRequest);
   const homeLabel = useWorkspaceStore((s) => s.homeLabel);
-  const { locale, bi, bizName } = useI18n();
+  const { locale, bizName } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
 
   // After a recommend or service_desert run starts, fold the form away so results get the room.
@@ -1011,29 +972,26 @@ export function QueryComposer({
   if ((mode === "recommend" || mode === "service_desert") && collapsed && lastRequest) {
     const profile = profileSummary(lastRequest.profile, locale);
     return (
-      <section aria-label={bi("Your search", "Pencarianmu")} className="border-b border-hairline">
+      <section aria-label={"Your search"} className="border-b border-hairline">
         <GoalPicker compact />
         <div className="flex items-start gap-2 px-3.5 py-2.5">
           <div className="min-w-0 flex-1">
-            <MonoLabel as="p">{bi("Active search", "Pencarian aktif")}</MonoLabel>
+            <MonoLabel as="p">{"Active search"}</MonoLabel>
             <p className="mt-0.5 font-mono text-[12.5px] leading-snug text-ink">
-              {formatIdr(lastRequest.budget_idr)} · {cityMeta(lastRequest.city).label}
+              {formatInr(lastRequest.budget_inr)} · {cityMeta(lastRequest.city).label}
               {lastRequest.home
-                ? bi(
-                    ` · ${homeLabel ?? "near pin"}, max ${lastRequest.max_distance_km} km`,
-                    ` · ${homeLabel ?? "dekat pin"}, maks ${lastRequest.max_distance_km} km`,
-                  )
+                ? ` · ${homeLabel ?? "near pin"}, max ${lastRequest.max_distance_km} km`
                 : ""}
-              {lastRequest.near_anchor_type ? ` · ${bi(...NEAR_ANCHOR_LABELS[lastRequest.near_anchor_type])}` : ""}
+              {lastRequest.near_anchor_type ? ` · ${NEAR_ANCHOR_LABELS[lastRequest.near_anchor_type]}` : ""}
               {(lastRequest.preferred_business_ids?.length ?? 0) > 3
-                ? ` · ${lastRequest.preferred_business_ids?.length} ${bi("business types", "jenis usaha")}`
+                ? ` · ${lastRequest.preferred_business_ids?.length} ${"business types"}`
                 : (lastRequest.preferred_business_ids ?? []).map((id) => ` · ${bizName(id, id)}`)}
             </p>
             {profile && <p className="mt-0.5 truncate text-[12px] text-ink-3">{profile}</p>}
           </div>
           <Button size="sm" variant="secondary" onClick={() => setCollapsed(false)}>
             <Pencil aria-hidden size={12} strokeWidth={1.5} />
-            {bi("Edit", "Ubah")}
+            {"Edit"}
           </Button>
         </div>
       </section>
@@ -1041,7 +999,7 @@ export function QueryComposer({
   }
 
   return (
-    <section aria-label={bi("Your search", "Pencarianmu")} className="border-b border-hairline">
+    <section aria-label={"Your search"} className="border-b border-hairline">
       <GoalPicker />
       <div className="px-3.5 py-3">
         {mode === "recommend" && <RecommendForm city={city} />}

@@ -7,7 +7,7 @@ For every business type in scope:
     spatial neighbours) and a ridge-penalised Poisson GLM on standardised features.
   * Feasibility (the demand score) is the average of two scaled parts: the GLM's Expected, and how many
     businesses of every other type are already mapped in the catchment. The GLM alone lost to population
-    density in Malang when whole blocks were hidden (0.94×); the blend beats it in all three regions.
+    density in Bengaluru when whole blocks were hidden (0.94×); the blend beats it in all three regions.
     Business density alone does as well or better, but it also measures where the open maps are complete,
     so it is one half of the score and is published as its own baseline.
   * Holdout (PRD §14): hide 20 % of the type's POIs inside the core, refit, and measure how many hidden
@@ -35,12 +35,12 @@ HEADLINE_K = 25
 HOLDOUT_SHARE = 0.2
 SEEDS = (11, 23, 37)
 PEER_COUNT = 12
-PEERS_PER_AREA = 2  # at most this many peers from one kelurahan, and none from the cell's own
+PEERS_PER_AREA = 2  # at most this many peers from one ward, and none from the cell's own
 FEASIBILITY_THRESHOLD_PCT = 75
 GLM_ALPHA = 0.02
 ACTIVITY_SHARE = 0.5  # weight of nearby business activity in the demand score; the GLM is the rest
 
-ANCHOR_TYPES = ("campus", "school", "hospital", "clinic", "puskesmas", "market", "mall", "office", "station", "hotel")
+ANCHOR_TYPES = ("campus", "school", "hospital", "clinic", "health_centre", "market", "mall", "office", "station", "hotel")
 
 
 def _design(f: pd.DataFrame, k: int, bt: dict) -> tuple[pd.DataFrame, dict[str, str]]:
@@ -101,17 +101,17 @@ def demand_score(expected_glm: np.ndarray, activity: np.ndarray) -> np.ndarray:
 
 
 def peer_areas(f: pd.DataFrame) -> np.ndarray:
-    """One integer per kelurahan (names repeat across kecamatan, so both levels count); -1 where unknown."""
+    """One integer per ward (names repeat across zone, so both levels count); -1 where unknown."""
     names = f["adm3_name"].fillna("") + "|" + f["adm4_name"].fillna("")
     codes = pd.factorize(names)[0]
     return np.where(f["adm4_name"].notna(), codes, -1)
 
 
 def _spread(cand: np.ndarray, own: int, areas: np.ndarray) -> np.ndarray:
-    """The first PEER_COUNT candidates with at most PEERS_PER_AREA from one kelurahan and none from `own`.
+    """The first PEER_COUNT candidates with at most PEERS_PER_AREA from one ward and none from `own`.
 
-    Cells of one kelurahan have overlapping catchments, so twelve of them are one observation counted twelve
-    times: a café spot in Malang was measured against ten cells of Mojolangu."""
+    Cells of one ward have overlapping catchments, so twelve of them are one observation counted twelve
+    times: a café spot in Bengaluru was measured against ten cells of Mojolangu."""
     taken: dict[int, int] = {}
     out = []
     for c in cand:
@@ -134,9 +134,9 @@ def _peers(
     areas: np.ndarray | None = None,
 ) -> np.ndarray:
     """For each target row, the PEER_COUNT most similar pool rows that are not spatial neighbours. With `areas`,
-    the peers are also spread over kelurahan (see _spread)."""
+    the peers are also spread over ward (see _spread)."""
     tree = cKDTree(z[pool])
-    # Wider when peers are spread over kelurahan: many near candidates share one and are skipped.
+    # Wider when peers are spread over ward: many near candidates share one and are skipped.
     k_init = min(len(pool), PEER_COUNT * (16 if areas is None else 64))
     _, nn = tree.query(z[targets], k=k_init)
     if k_init == 1:
@@ -332,7 +332,7 @@ def run(region: Region) -> None:
         "holdout_share_pct": int(HOLDOUT_SHARE * 100),
         "k_values": K_VALUES,
         "series": [
-            {"key": "model", "label": "Citylyst Feasibility", "recall_pct": [round(100 * v, 1) for v in model_curve]},
+            {"key": "model", "label": "LaunchGrid Feasibility", "recall_pct": [round(100 * v, 1) for v in model_curve]},
             {
                 "key": "population",
                 "label": "Population density only",

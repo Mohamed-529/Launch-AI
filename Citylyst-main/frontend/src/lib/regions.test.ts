@@ -1,55 +1,52 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EAST_JAVA_REGIONS, groupRegions, matchesRegionQuery, regionForCity, regionFullName } from "./regions.ts";
+import {
+  COUNTRY_NAME,
+  INDIA_REGIONS,
+  groupRegions,
+  matchesRegionQuery,
+  regionForCity,
+  regionFullName,
+} from "./regions.ts";
 
-test("lists all 38 regions of East Java: 29 kabupaten and 9 kota, each BPS code once", () => {
-  assert.equal(EAST_JAVA_REGIONS.length, 38);
-  assert.equal(EAST_JAVA_REGIONS.filter((r) => r.kind === "kabupaten").length, 29);
-  assert.equal(EAST_JAVA_REGIONS.filter((r) => r.kind === "kota").length, 9);
-  assert.equal(new Set(EAST_JAVA_REGIONS.map((r) => r.bpsCode)).size, 38);
-  for (const r of EAST_JAVA_REGIONS) {
-    assert.match(r.bpsCode, /^35(0[1-9]|1\d|2[0-9]|7[1-9])$/, r.name);
-    assert.equal(r.kind === "kota", r.bpsCode.startsWith("357"), `${r.name}: kind matches BPS code`);
-    const [lon, lat] = r.dot;
-    assert.ok(lon > 110.9 && lon < 114.6 && lat < -6.7 && lat > -8.5, `${r.name} dot lies in East Java`);
+test("India regions cover the 4 live metros and 16 upcoming hubs with valid coordinates", () => {
+  assert.equal(COUNTRY_NAME, "India");
+  assert.equal(INDIA_REGIONS.length, 20);
+  assert.equal(INDIA_REGIONS.filter((r) => r.regionId).length, 4);
+  assert.equal(new Set(INDIA_REGIONS.map((r) => r.censusCode)).size, 20);
+  for (const r of INDIA_REGIONS) {
+    assert.ok(r.dot[0] >= 68 && r.dot[0] <= 98, `${r.name} lon ${r.dot[0]}`);
+    assert.ok(r.dot[1] >= 7 && r.dot[1] <= 35, `${r.name} lat ${r.dot[1]}`);
   }
 });
 
-test("links the three built regions to their backend ids and BPS codes", () => {
-  assert.equal(regionForCity("surabaya")?.bpsCode, "3578");
-  assert.equal(regionForCity("malang")?.bpsCode, "3573"); // Kota Malang, not the regency
-  assert.equal(regionForCity("lumajang")?.bpsCode, "3508");
-  assert.equal(regionFullName(regionForCity("lumajang")!), "Kabupaten Lumajang");
-  assert.equal(regionFullName(regionForCity("lumajang")!, true), "Kab. Lumajang");
+test("regionForCity and regionFullName format Indian cities cleanly", () => {
+  const chennai = regionForCity("chennai");
+  assert.ok(chennai);
+  assert.equal(regionFullName(chennai), "Chennai, Tamil Nadu");
+  assert.equal(regionFullName(chennai, true), "Chennai");
+  assert.equal(regionForCity("bengaluru")?.state, "Karnataka");
+  assert.equal(regionForCity("hyderabad")?.state, "Telangana");
+  assert.equal(regionForCity("delhi")?.state, "NCT of Delhi");
 });
 
-test("pins built regions in backend order and lists the rest as upcoming, kota first", () => {
-  const { available, upcoming } = groupRegions(["surabaya", "malang", "lumajang"], (id) => id);
+test("groupRegions separates live Indian metros from upcoming cities", () => {
+  const built = ["chennai", "bengaluru", "hyderabad", "delhi"];
+  const { available, upcoming } = groupRegions(built, (id) => id);
   assert.deepEqual(
     available.map((r) => r.regionId),
-    ["surabaya", "malang", "lumajang"],
+    built,
   );
-  assert.equal(upcoming.length, 35);
-  assert.ok(upcoming.every((r) => !r.regionId));
-  const firstKab = upcoming.findIndex((r) => r.kind === "kabupaten");
-  assert.ok(upcoming.slice(firstKab).every((r) => r.kind === "kabupaten"));
-  assert.equal(regionFullName(upcoming[0]), "Kota Batu");
-  // Kabupaten Malang stays upcoming even though Kota Malang is built.
-  assert.ok(upcoming.some((r) => r.bpsCode === "3507"));
+  assert.equal(upcoming.length, 16);
+  // Upcoming metros sort before tier2 cities
+  assert.equal(upcoming[0].kind, "metro");
+  assert.equal(upcoming[upcoming.length - 1].kind, "tier2");
 });
 
-test("a hidden region drops back to upcoming; an unknown built region is still pinned", () => {
-  const hidden = groupRegions(["surabaya", "malang"], (id) => id);
-  assert.ok(hidden.upcoming.some((r) => r.regionId === "lumajang"));
-  const extra = groupRegions(["surabaya", "kediri_raya"], () => "Kediri Raya");
-  assert.equal(extra.available[1].name, "Kediri Raya");
-});
-
-test("search matches names, prefixes and BPS codes word by word", () => {
-  const find = (q: string) => EAST_JAVA_REGIONS.filter((r) => matchesRegionQuery(r, q)).map((r) => regionFullName(r));
-  assert.deepEqual(find("kab malang"), ["Kabupaten Malang"]);
-  assert.deepEqual(find("kota malang"), ["Kota Malang"]);
-  assert.equal(find("malang").length, 2);
-  assert.deepEqual(find("3509"), ["Kabupaten Jember"]);
-  assert.equal(find("  ").length, 38);
+test("matchesRegionQuery matches by city, state, or Census code", () => {
+  const blr = regionForCity("bengaluru")!;
+  assert.equal(matchesRegionQuery(blr, "bengaluru"), true);
+  assert.equal(matchesRegionQuery(blr, "karnataka"), true);
+  assert.equal(matchesRegionQuery(blr, "29572"), true);
+  assert.equal(matchesRegionQuery(blr, "tamil nadu"), false);
 });

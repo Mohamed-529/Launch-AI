@@ -7,7 +7,7 @@ import { BadgeConfidence, BadgeFit, Button, cx } from "@/components/blueprint/pr
 import { gapCss } from "@/components/map/layers";
 import { spotStorageKey } from "@/lib/calibration";
 import { currentCity } from "@/lib/city";
-import { formatIdr, formatInt, formatTypical } from "@/lib/format";
+import { formatInr, formatInt, formatTypical } from "@/lib/format";
 import { localizePattern } from "@/lib/i18n";
 import { localizeAvoidNote, localizeEmptyText, localizeRankingNote } from "@/lib/i18nData";
 import { rankedGap, roomLabel } from "@/lib/ranking";
@@ -15,7 +15,7 @@ import { sameNamePlaces } from "@/lib/sameName";
 import { spotFigures } from "@/lib/spotFigures";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { RankingBasis, RecommendationItem, SaturatedItem } from "@/types/citylyst";
+import type { RankingBasis, RecommendationItem, SaturatedItem } from "@/types/launchgrid";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -43,7 +43,7 @@ function RecommendationCard({
   const isSaved = useWorkspaceStore((s) => s.shortlist.some((e) => e.spotKey === spotKey));
   const findings = useWorkspaceStore((s) => s.fieldFindings[spotKey]);
   const overrides = useWorkspaceStore((s) => s.breakEvenOverrides[spotKey]);
-  const { locale, t, bi, bizName } = useI18n();
+  const { locale, t, bizName } = useI18n();
   const lead = item.rank === 1;
   const figures = spotFigures(item, { overrides, findings, basis, locale });
   const cal = figures.calibration;
@@ -54,7 +54,7 @@ function RecommendationCard({
   const expected = figures.expected;
   const typical = formatTypical(expected);
   const { perDay } = figures;
-  const capital = formatIdr(figures.capitalIdr);
+  const capital = formatInr(figures.capitalInr);
   const months = figures.inputs.payback_months;
   const permitTags = item.permit.special_requirements.flatMap((r) => (r.tag ? [r.tag] : []));
 
@@ -95,8 +95,8 @@ function RecommendationCard({
             </span>
             <span className="mt-0.5 block truncate text-[12.5px] text-ink-2">
               {pointMode ? patternCopy.short : item.area_name}
-              {!pointMode && item.kecamatan && item.kecamatan !== item.area_name && (
-                <span className="text-ink-3"> · Kec. {item.kecamatan}</span>
+              {!pointMode && item.zone && item.zone !== item.area_name && (
+                <span className="text-ink-3"> · Kec. {item.zone}</span>
               )}
               {whereabouts && <span className="text-ink-3"> · {whereabouts}</span>}
             </span>
@@ -115,25 +115,13 @@ function RecommendationCard({
         {/* The reason and the target, in words */}
         <span className="mt-2 block pl-[30px] text-[13px] font-medium leading-snug text-ink">
           {existingCount === 0
-            ? bi(
-                `None on the map here; similar areas have about ${typical}.`,
-                `Belum ada yang tercatat di sini; area mirip punya sekitar ${typical}.`,
-              )
+            ? `None on the map here; similar areas have about ${typical}.`
             : existingCount < expected
-              ? bi(
-                  `Only ${formatInt(existingCount)} here; similar areas have about ${typical}.`,
-                  `Baru ada ${formatInt(existingCount)} di sini; area mirip punya sekitar ${typical}.`,
-                )
-              : bi(
-                  `${formatInt(existingCount)} here; similar areas have about ${typical}.`,
-                  `Ada ${formatInt(existingCount)} di sini; area mirip punya sekitar ${typical}.`,
-                )}
+              ? `Only ${formatInt(existingCount)} here; similar areas have about ${typical}.`
+              : `${formatInt(existingCount)} here; similar areas have about ${typical}.`}
         </span>
         <span className="mt-1 block pl-[30px] text-[12px] leading-snug text-ink-2">
-          {bi(
-            `Needs about ${formatInt(perDay)} customers a day to win back ${capital} in ${months} months.`,
-            `Butuh sekitar ${formatInt(perDay)} pelanggan per hari supaya modal ${capital} balik dalam ${months} bulan.`,
-          )}
+          {`Needs about ${formatInt(perDay)} customers a day to win back ${capital} in ${months} months.`}
         </span>
 
         {/* The scores behind it, kept small: the details panel explains each one */}
@@ -154,13 +142,13 @@ function RecommendationCard({
           </span>
           {figures.index !== null && (
             <span>
-              {bi("index", "indeks")} <span className="text-ink-2">{figures.index}</span>
+              {"index"} <span className="text-ink-2">{figures.index}</span>
             </span>
           )}
         </span>
         {permitTags.length > 0 && (
           <span className="mt-1 block pl-[30px] pr-7 text-[11.5px] leading-snug text-ink-3">
-            {bi("Permits besides NIB:", "Izin selain NIB:")} <span className="text-ink-2">{permitTags.join(" · ")}</span>
+            {"Permits besides Udyam Registration:"} <span className="text-ink-2">{permitTags.join(" · ")}</span>
           </span>
         )}
 
@@ -186,12 +174,12 @@ function RecommendationCard({
                     : "bg-warn text-surface",
               )}
             >
-              {bi("Survey:", "Survei:")}{" "}
+              {"Survey:"}{" "}
               {cal.verdict === "reconsider"
-                ? bi("Hold", "Tahan")
+                ? "Hold"
                 : cal.verdict === "go"
-                  ? bi("Go", "Lanjut")
-                  : bi("Caution", "Hati-hati")}
+                  ? "Go"
+                  : "Caution"}
             </span>
           )}
         </span>
@@ -203,10 +191,10 @@ function RecommendationCard({
         aria-pressed={isSaved}
         aria-label={
           isSaved
-            ? bi(`Remove ${displayName} in ${item.area_name} from saved list`, `Hapus ${displayName} di ${item.area_name} dari daftar tersimpan`)
-            : bi(`Save ${displayName} in ${item.area_name}`, `Simpan ${displayName} di ${item.area_name}`)
+            ? `Remove ${displayName} in ${item.area_name} from saved list`
+            : `Save ${displayName} in ${item.area_name}`
         }
-        title={isSaved ? bi("Saved", "Tersimpan") : bi("Save spot", "Simpan lokasi")}
+        title={isSaved ? "Saved" : "Save spot"}
         className={cx(
           "absolute bottom-2.5 right-2.5 flex size-6 items-center justify-center rounded-bp border transition-colors",
           isSaved
@@ -266,10 +254,10 @@ export function RecommendationList() {
   const runStatus = useWorkspaceStore((s) => s.runStatus);
   const mode = useWorkspaceStore((s) => s.mode);
   const openCompare = useWorkspaceStore((s) => s.openCompare);
-  const applyMrAPreset = useWorkspaceStore((s) => s.applyMrAPreset);
+  const applyArjunPreset = useWorkspaceStore((s) => s.applyArjunPreset);
   const setBudget = useWorkspaceStore((s) => s.setBudget);
   const run = useWorkspaceStore((s) => s.run);
-  const { locale, t, bi, bizName } = useI18n();
+  const { locale, t, bizName } = useI18n();
 
   // Nothing to show before the first run, or when a run failed before producing a result.
   if (!result && runStatus !== "running") return null;
@@ -285,16 +273,13 @@ export function RecommendationList() {
     mode === "recommend"
       ? t("results.topLeads")
       : pointMode
-        ? bi(
-            `Best fits at ${result?.inspected_point?.area_name ?? "this spot"}`,
-            `Paling cocok di ${result?.inspected_point?.area_name ?? "titik ini"}`,
-          )
+        ? `Best fits at ${result?.inspected_point?.area_name ?? "this spot"}`
         : desertMode
-          ? bi("Underserved areas · 0 rivals", "Area minim pesaing · 0 tercatat")
-          : bi("Best areas for this business", "Area terbaik untuk usaha ini");
+          ? "Underserved areas · 0 rivals"
+          : "Best areas for this business";
 
   return (
-    <section aria-label={bi("Results", "Hasil")} className="px-3.5 py-3">
+    <section aria-label={"Results"} className="px-3.5 py-3">
       <div className="mb-2 flex items-center gap-2">
         <h2 className="mono-label text-ink">{heading}</h2>
         <span aria-hidden className="h-px flex-1 bg-hairline" />
@@ -312,17 +297,11 @@ export function RecommendationList() {
       {result && result.recommendations.length > 0 && (
         <div className="-mt-1 mb-2.5">
           <p className="text-[12px] leading-snug text-ink-3">
-            {bi(
-              "Pick any card to check daily customer targets, permits, and risks.",
-              "Pilih salah satu kartu untuk melihat hitungan modal, izin, dan risiko.",
-            )}
+            {"Pick any card to check daily customer targets, permits, and risks."}
           </p>
           {outOfIndexOrder && !desertMode && (
             <p className="mt-0.5 text-[11.5px] leading-snug text-ink-3">
-              {bi(
-                "Order: what fits your profile best comes first, then the opportunity index. So a higher index can sit lower.",
-                "Urutan: yang paling cocok dengan profilmu dulu, baru indeks peluang. Jadi indeks lebih tinggi bisa ada di bawah.",
-              )}
+              {"Order: what fits your profile best comes first, then the opportunity index. So a higher index can sit lower."}
             </p>
           )}
           {basis && basis !== "mean" && result.ranking?.note && (
@@ -339,19 +318,16 @@ export function RecommendationList() {
           role="status"
           className="mb-2 border-l-2 border-l-signal bg-canvas px-2.5 py-1.5 text-[12.5px] leading-snug text-ink"
         >
-          {bi(
-            `${bizName(note.business_id, note.business_name)} is not in this list: it usually needs at least ${formatIdr(note.capital_min_idr)} to start.`,
-            `${bizName(note.business_id, note.business_name)} belum masuk daftar ini: biasanya butuh modal minimal ${formatIdr(note.capital_min_idr)}.`,
-          )}{" "}
+          {`${bizName(note.business_id, note.business_name)} is not in this list: it usually needs at least ${formatInr(note.capital_min_inr)} to start.`}{" "}
           <button
             type="button"
             onClick={() => {
-              setBudget(note.capital_min_idr);
+              setBudget(note.capital_min_inr);
               void run();
             }}
             className="font-medium text-blueprint underline underline-offset-2"
           >
-            {bi(`Compare both with ${formatIdr(note.capital_min_idr)}`, `Bandingkan dengan modal ${formatIdr(note.capital_min_idr)}`)}
+            {`Compare both with ${formatInr(note.capital_min_inr)}`}
           </button>
         </p>
       ))}
@@ -363,8 +339,8 @@ export function RecommendationList() {
           <p className="flex items-start gap-1.5 text-[13.5px] font-medium text-ink">
             <SearchX aria-hidden size={16} strokeWidth={1.5} className="mt-px shrink-0 text-ink-3" />
             {result.empty.code === "mock_gate"
-              ? bi("Offline demo mode — live data required", "Mode demo offline — butuh data live")
-              : bi("No strong openings found with these filters", "Belum ada peluang kuat untuk filter ini")}
+              ? "Offline demo mode — live data required"
+              : "No strong openings found with these filters"}
           </p>
           <p className="mt-1 text-[13px] leading-snug text-ink-2">
             {result.empty.code === "mock_gate" ? result.empty.reason : localizeEmptyText(result.empty.reason, locale)}
@@ -379,34 +355,31 @@ export function RecommendationList() {
           </ul>
           {result.empty.closest_options && result.empty.closest_options.length > 0 && (
             <div className="mt-2.5">
-              <p className="text-[12.5px] font-medium text-ink">{bi("Closest to your budget", "Paling dekat dengan modalmu")}</p>
+              <p className="text-[12.5px] font-medium text-ink">{"Closest to your budget"}</p>
               <ul className="mt-1 space-y-0.5">
                 {result.empty.closest_options.map((option) => (
                   <li key={option.business_id} className="flex justify-between gap-2 text-[12.5px] text-ink-2">
                     <span>{bizName(option.business_id, option.business_name)}</span>
                     <span className="shrink-0 font-mono text-[12px]">
-                      {bi("from", "mulai")} {formatIdr(option.capital_min_idr)}
+                      {"from"} {formatInr(option.capital_min_inr)}
                     </span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          {result.empty.retry_budget_idr !== undefined && (
+          {result.empty.retry_budget_inr !== undefined && (
             <div className="mt-3">
               <Button
                 size="sm"
                 variant="primary"
                 onClick={() => {
-                  setBudget(result.empty?.retry_budget_idr ?? 0);
+                  setBudget(result.empty?.retry_budget_inr ?? 0);
                   void run();
                 }}
               >
                 <Play aria-hidden size={12} strokeWidth={2} />
-                {bi(
-                  `Try with ${formatIdr(result.empty.retry_budget_idr)}`,
-                  `Coba dengan modal ${formatIdr(result.empty.retry_budget_idr)}`,
-                )}
+                {`Try with ${formatInr(result.empty.retry_budget_inr)}`}
               </Button>
             </div>
           )}
@@ -416,18 +389,18 @@ export function RecommendationList() {
                 size="sm"
                 variant="primary"
                 onClick={() => {
-                  applyMrAPreset();
+                  applyArjunPreset();
                   void run();
                 }}
               >
                 <Play aria-hidden size={12} strokeWidth={2} />
-                {bi("Try Mr. A's example", "Coba contoh Mr A")}
+                {"Try Arjun's example"}
               </Button>
               <Link
                 href="/methodology#data"
                 className="inline-flex h-7 items-center rounded-bp border border-hairline bg-surface px-2.5 text-[12px] font-medium text-ink hover:border-strong"
               >
-                {bi("Switch to live mode", "Pindah ke mode live")}
+                {"Switch to live mode"}
               </Link>
             </div>
           )}

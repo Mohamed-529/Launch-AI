@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { BlueprintDocument } from "@/components/results/BlueprintDocument";
 
 export const metadata: Metadata = {
-  title: "Business Plan · Citylyst",
+  title: "Business Plan · LaunchGrid",
   description:
-    "Printable business plan: start-up capital, monthly costs, break-even scenarios, competitors, field survey and a 30-day Indonesia OSS-RBA launch roadmap.",
+    "Printable business plan: start-up capital, monthly costs, break-even scenarios, competitors, field survey and a 30-day India Udyam launch roadmap.",
 };
 
 export default function BlueprintPage() {
@@ -13,7 +13,7 @@ export default function BlueprintPage() {
     <Suspense
       fallback={
         <div className="bp-grid flex min-h-dvh items-center justify-center bg-canvas">
-          <p className="mono-label bp-pulse text-ink-3">Citylyst · Blueprint…</p>
+          <p className="mono-label bp-pulse text-ink-3">LaunchGrid · Blueprint…</p>
         </div>
       }
     >

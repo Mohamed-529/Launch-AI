@@ -1,8 +1,8 @@
-"""S05b: OpenStreetMap POIs from the Geofabrik Java extract, read with DuckDB's OSM reader.
+"""S05b: OpenStreetMap POIs from the Geofabrik India extract, read with DuckDB's OSM reader.
 
 Nodes and ways carrying any business-like key are kept; ways get the mean position of their nodes.
-Businesses are almost never mapped as relations; large anchors that are (campuses such as Universitas
-Brawijaya, industrial estates) are assembled from their multipolygon relations in `osm_context`.
+Businesses are almost never mapped as relations; large anchors that are (campuses such as IIT
+Madras, industrial estates) are assembled from their multipolygon relations in `osm_context`.
 """
 
 from __future__ import annotations

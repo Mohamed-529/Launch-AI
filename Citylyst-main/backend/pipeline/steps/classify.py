@@ -1,4 +1,4 @@
-"""S07: map every POI from every source to a Citylyst business type, substitute class, or `other`.
+"""S07: map every POI from every source to a LaunchGrid business type, substitute class, or `other`.
 
 Rules only in Phase 0. Phase 1 sends the names that stay `other` but look like businesses to an LLM
 batch classifier with a fixed label set (see docs/backend-plan.md, S07).

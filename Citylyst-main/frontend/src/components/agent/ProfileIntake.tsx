@@ -1,30 +1,30 @@
 "use client";
 
 import { Chip } from "@/components/blueprint/primitives";
-import { formatIdr } from "@/lib/format";
+import { formatInr } from "@/lib/format";
 import { SKILL_LABELS, type Locale } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { RiskTolerance, TimeAvailability, UserProfile } from "@/types/citylyst";
+import type { RiskTolerance, TimeAvailability, UserProfile } from "@/types/launchgrid";
 
 const SKILL_IDS = ["cooking", "retail", "service", "health", "admin", "beauty", "teaching"] as const;
 
-const TIMES: { id: TimeAvailability; en: string; idLabel: string }[] = [
-  { id: "full_time", en: "Full-time", idLabel: "Penuh waktu" },
-  { id: "part_time", en: "Part-time", idLabel: "Paruh waktu" },
-  { id: "passive", en: "Passive", idLabel: "Pasif" },
+const TIMES: { id: TimeAvailability; en: string }[] = [
+  { id: "full_time", en: "Full-time" },
+  { id: "part_time", en: "Part-time" },
+  { id: "passive", en: "Passive" },
 ];
 
-const RISKS: { id: RiskTolerance; en: string; idLabel: string }[] = [
-  { id: "low", en: "Play it safe", idLabel: "Main aman" },
-  { id: "medium", en: "Balanced", idLabel: "Seimbang" },
-  { id: "high", en: "Higher upside", idLabel: "Potensi tinggi" },
+const RISKS: { id: RiskTolerance; en: string }[] = [
+  { id: "low", en: "Play it safe" },
+  { id: "medium", en: "Balanced" },
+  { id: "high", en: "Higher upside" },
 ];
 
 /** Default payback when none is chosen; mirrors `engine.PAYBACK_MONTHS`. */
 const DEFAULT_PAYBACK = 18;
 const PAYBACKS = [12, 18, 24, 36];
-const INCOMES = [3_000_000, 5_000_000, 8_000_000];
+const INCOMES = [40_000, 75_000, 120_000];
 
 function Group({ legend, hint, children }: { legend: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -51,7 +51,7 @@ export function ProfileIntake() {
   const toggleAsset = useWorkspaceStore((s) => s.toggleAsset);
   const setPaybackMonths = useWorkspaceStore((s) => s.setPaybackMonths);
   const setIncomeTarget = useWorkspaceStore((s) => s.setIncomeTarget);
-  const { locale, t, bi } = useI18n();
+  const { t } = useI18n();
   const ownsSpace = profile.assets?.includes("owns_space") ?? false;
 
   return (
@@ -59,7 +59,7 @@ export function ProfileIntake() {
       <Group legend={t("composer.profileSkills")}>
         {SKILL_IDS.map((id) => (
           <Chip key={id} pressed={profile.skills.includes(id)} onClick={() => toggleSkill(id)}>
-            {locale === "id" ? SKILL_LABELS[id].id : SKILL_LABELS[id].en}
+            {SKILL_LABELS[id].en}
           </Chip>
         ))}
       </Group>
@@ -70,7 +70,7 @@ export function ProfileIntake() {
             pressed={profile.time === time.id}
             onClick={() => setTime(profile.time === time.id ? null : time.id)}
           >
-            {locale === "id" ? time.idLabel : time.en}
+            {time.en}
           </Chip>
         ))}
       </Group>
@@ -78,11 +78,11 @@ export function ProfileIntake() {
         legend={t("composer.profileRisk")}
         hint={
           profile.risk === "low"
-            ? bi("Focuses on safer areas with reliable local data.", "Fokus pada area aman dengan data lokal yang lebih lengkap.")
+            ? "Focuses on safer areas with reliable local data."
             : profile.risk === "medium"
-              ? bi("Uses typical numbers from similar neighborhoods.", "Menggunakan angka median dari lingkungan yang serupa.")
+              ? "Uses typical numbers from similar neighborhoods."
               : profile.risk === "high"
-                ? bi("Includes higher-upside leads based on area averages.", "Menampilkan peluang potensi tinggi berbasis rata-rata area.")
+                ? "Includes higher-upside leads based on area averages."
                 : undefined
         }
       >
@@ -92,7 +92,7 @@ export function ProfileIntake() {
             pressed={profile.risk === risk.id}
             onClick={() => setRisk(profile.risk === risk.id ? null : risk.id)}
           >
-            {locale === "id" ? risk.idLabel : risk.en}
+            {risk.en}
           </Chip>
         ))}
       </Group>
@@ -101,10 +101,10 @@ export function ProfileIntake() {
         hint={
           ownsSpace
             ? home
-              ? bi("Rent is Rp0 in every figure. Spots away from your pin say what renting there would add.", "Sewa Rp0 di semua hitungan. Titik di luar pinmu diberi catatan berapa kalau harus menyewa.")
-              : bi("Rent is Rp0 in every figure.", "Sewa Rp0 di semua hitungan.")
-            : profile.monthly_rent_idr
-              ? bi(`Using your rent: ${formatIdr(profile.monthly_rent_idr)} a month.`, `Memakai sewamu: ${formatIdr(profile.monthly_rent_idr)} per bulan.`)
+              ? "Rent is ₹0 in every figure. Spots away from your pin say what renting there would add."
+              : "Rent is ₹0 in every figure."
+            : profile.monthly_rent_inr
+              ? `Using your rent: ${formatInr(profile.monthly_rent_inr)} a month.`
               : undefined
         }
       >
@@ -114,7 +114,7 @@ export function ProfileIntake() {
       </Group>
       <Group
         legend={t("composer.profilePayback")}
-        hint={profile.payback_months ? undefined : bi(`Default ${DEFAULT_PAYBACK} months.`, `Bawaan ${DEFAULT_PAYBACK} bulan.`)}
+        hint={profile.payback_months ? undefined : `Default ${DEFAULT_PAYBACK} months.`}
       >
         {PAYBACKS.map((months) => (
           <Chip
@@ -128,15 +128,15 @@ export function ProfileIntake() {
       </Group>
       <Group
         legend={t("composer.profileIncome")}
-        hint={profile.income_target_idr ? t("composer.incomeAdded") : t("composer.incomeUnset")}
+        hint={profile.income_target_inr ? t("composer.incomeAdded") : t("composer.incomeUnset")}
       >
-        {INCOMES.map((idr) => (
+        {INCOMES.map((inr) => (
           <Chip
-            key={idr}
-            pressed={profile.income_target_idr === idr}
-            onClick={() => setIncomeTarget(profile.income_target_idr === idr ? null : idr)}
+            key={inr}
+            pressed={profile.income_target_inr === inr}
+            onClick={() => setIncomeTarget(profile.income_target_inr === inr ? null : inr)}
           >
-            {formatIdr(idr)}
+            {formatInr(inr)}
           </Chip>
         ))}
       </Group>
@@ -144,36 +144,32 @@ export function ProfileIntake() {
   );
 }
 
-export function profileSummary(profile: UserProfile, locale: Locale = "en"): string {
+export function profileSummary(profile: UserProfile, _locale: Locale = "en"): string {
   const parts: string[] = [];
   if (profile.skills.length > 0) {
     parts.push(
       profile.skills
-        .map((id) => (SKILL_LABELS[id] ? (locale === "id" ? SKILL_LABELS[id].id : SKILL_LABELS[id].en) : id))
+        .map((id) => (SKILL_LABELS[id] ? SKILL_LABELS[id].en : id))
         .join(", "),
     );
   }
   if (profile.time) {
     const item = TIMES.find((t) => t.id === profile.time)!;
-    parts.push(locale === "id" ? item.idLabel : item.en);
+    parts.push(item.en);
   }
   if (profile.risk) {
     const item = RISKS.find((r) => r.id === profile.risk)!;
-    parts.push(locale === "id" ? item.idLabel : item.en);
+    parts.push(item.en);
   }
-  if (profile.assets?.includes("owns_space")) parts.push(locale === "id" ? "Tempat sendiri" : "Own space");
-  else if (profile.monthly_rent_idr) {
-    parts.push(locale === "id" ? `Sewa ${formatIdr(profile.monthly_rent_idr)}/bln` : `Rent ${formatIdr(profile.monthly_rent_idr)}/mo`);
+  if (profile.assets?.includes("owns_space")) parts.push("Own space");
+  else if (profile.monthly_rent_inr) {
+    parts.push(`Rent ${formatInr(profile.monthly_rent_inr)}/mo`);
   }
   if (profile.payback_months) {
-    parts.push(locale === "id" ? `Balik modal ${profile.payback_months} bln` : `${profile.payback_months} mo payback`);
+    parts.push(`${profile.payback_months} mo payback`);
   }
-  if (profile.income_target_idr) {
-    parts.push(
-      locale === "id"
-        ? `Target ${formatIdr(profile.income_target_idr)}/bln`
-        : `${formatIdr(profile.income_target_idr)}/mo goal`,
-    );
+  if (profile.income_target_inr) {
+    parts.push(`${formatInr(profile.income_target_inr)}/mo goal`);
   }
   return parts.join(" · ");
 }

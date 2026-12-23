@@ -3,7 +3,7 @@ import { H3HexagonLayer } from "@deck.gl/geo-layers";
 import { ArcLayer, PathLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { Layer } from "@deck.gl/core";
 import { cellToBoundary, cellsToMultiPolygon, gridDisk } from "h3-js";
-import type { AnchorPoint, HexCell, LngLat, PoiPoint } from "@/types/citylyst";
+import type { AnchorPoint, HexCell, LngLat, PoiPoint } from "@/types/launchgrid";
 import { BLUEPRINT, INK, PAPER, SIGNAL, cellEdgeColor, cellElevation, cellFillColor, type RGB } from "./gapScale";
 import {
   COLOR_MS,

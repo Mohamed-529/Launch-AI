@@ -1,4 +1,4 @@
-"""Tests for the 16-category validated catalog expansion and bilingual `locale` advisor support."""
+"""Tests for the 16-category validated Indian MSME catalog and English advisor support."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def test_expanded_16_business_types_served_cleanly():
     assert NEW_CATEGORIES.issubset(ids)
 
     regions = get_regions()
-    for cid in ("surabaya", "malang"):
+    for cid in ("chennai", "bengaluru"):
         region = regions[cid]
         assert region.readiness["status"] == "ready"
         assert set(region.scores.keys()) == ids
@@ -44,39 +44,38 @@ def test_expanded_16_business_types_served_cleanly():
 
 
 def test_new_frontend_skills_match_new_categories():
-    region = get_regions()["surabaya"]
+    region = get_regions()["chennai"]
     salon = region.business_types["beauty_salon"]
     tutor = region.business_types["tutoring"]
 
-    fit_salon = engine.user_fit(salon, UserProfile(skills=["beauty"]), 60_000_000)
+    fit_salon = engine.user_fit(salon, UserProfile(skills=["beauty"]), 1_000_000)
     assert fit_salon["level"] == "good_fit"
-    assert any("beauty / hair" in r for r in fit_salon["reasons"])
+    assert any("beauty" in r for r in fit_salon["reasons"])
 
-    fit_tutor = engine.user_fit(tutor, UserProfile(skills=["teaching"]), 50_000_000)
+    fit_tutor = engine.user_fit(tutor, UserProfile(skills=["teaching"]), 1_000_000)
     assert fit_tutor["level"] == "good_fit"
     assert any("teaching" in r for r in fit_tutor["reasons"])
 
 
-def test_narrative_language_honors_locale():
-    assert prompts.narrative_language(None, locale="id") == "Indonesian"
+def test_narrative_language_honors_english_locale():
     assert prompts.narrative_language(None, locale="en") == "English"
-    assert prompts.narrative_language("Rp50M Surabaya", locale="id") == "Indonesian"
-    assert prompts.narrative_language("Rp50M Surabaya", locale=None) == "English"
-    assert prompts.narrative_language("Saya mau buka usaha laundry di Surabaya", locale="en") == "Indonesian"
-    assert prompts.narrative_language("Where should I open a coffee shop near the campus?", locale="id") == "English"
+    assert prompts.narrative_language("₹10L Chennai", locale="en") == "English"
+    assert prompts.narrative_language("₹10L Chennai", locale=None) == "English"
+    assert prompts.narrative_language("I want to open a laundry shop in Chennai", locale="en") == "English"
+    assert prompts.narrative_language("Where should I open a coffee shop near the campus?", locale="en") == "English"
 
 
-def test_discuss_endpoint_respects_id_locale():
-    region = get_regions()["surabaya"]
+def test_discuss_endpoint_returns_english_response():
+    region = get_regions()["chennai"]
     top_cell = str(region.scores["beauty_salon"].sort_values("gap", ascending=False).index[0])
     res = client.post(
         "/agent/discuss",
         json={
-            "city": "surabaya",
+            "city": "chennai",
             "message": "check spot",
             "mode": "recommend",
-            "budget_idr": 50_000_000,
-            "locale": "id",
+            "budget_inr": 1_000_000,
+            "locale": "en",
             "data_mode": "live",
             "selected": {"business_id": "beauty_salon", "h3_index": top_cell},
         },
@@ -90,19 +89,19 @@ def test_discuss_endpoint_respects_id_locale():
     messages = [e for e in events if "turn_id" in e]
     assert len(messages) == 1
     msg = messages[0]
-    assert prompts.text_language(msg["text"]) == "Indonesian"
-    assert any("?" in s or "Uji" in s or "Bandingkan" in s for s in msg["suggested_prompts"])
+    assert prompts.text_language(msg["text"]) == "English"
+    assert any("?" in s or "Compare" in s or "Stress" in s for s in msg["suggested_prompts"])
 
 
-def test_agent_run_template_respects_id_locale(monkeypatch):
+def test_agent_run_template_returns_english_synthesis(monkeypatch):
     monkeypatch.setattr("app.agent.orchestrator.get_llm", lambda: None)
     res = client.post(
         "/agent/run",
         json={
             "mode": "recommend",
-            "city": "surabaya",
-            "budget_idr": 50_000_000,
-            "locale": "id",
+            "city": "chennai",
+            "budget_inr": 1_000_000,
+            "locale": "en",
             "data_mode": "live",
         },
     )
@@ -117,4 +116,4 @@ def test_agent_run_template_respects_id_locale(monkeypatch):
     syn = results[0]["synthesis"]
     assert syn is not None
     assert syn["origin"] == "template"
-    assert prompts.text_language(syn["text"]) == "Indonesian"
+    assert prompts.text_language(syn["text"]) == "English"

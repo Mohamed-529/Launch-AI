@@ -20,23 +20,23 @@ import type { SpotFigures } from "@/lib/spotFigures";
 import { useI18n } from "@/lib/useI18n";
 
 export function PlaygroundContent() {
-  const { locale, bi } = useI18n();
+  const { locale } = useI18n();
 
   const swatches: { token: string; hex: string; role: string; dark?: boolean }[] = [
-    { token: "--bg-canvas", hex: "#F6F4EF", role: bi("Canvas", "Kanvas") },
-    { token: "--bg-surface", hex: "#FDFCFA", role: bi("Panels, cards", "Panel, kartu") },
-    { token: "--bg-subtle", hex: "#EDEAE2", role: bi("Table heads, tracks", "Header tabel, jalur") },
-    { token: "--border-hairline", hex: "#D8D3C8", role: bi("1px blueprint lines", "Garis cetak biru 1px") },
-    { token: "--ink-primary", hex: "#161513", role: bi("Titles, numbers", "Judul, angka"), dark: true },
-    { token: "--ink-secondary", hex: "#57534E", role: bi("Body copy", "Teks isi"), dark: true },
-    { token: "--ink-muted", hex: "#6B655C", role: bi("Technical labels (AA)", "Label teknis (AA)"), dark: true },
-    { token: "--signal-orange", hex: "#E85A2A", role: bi("CTA, high gap", "CTA, peluang besar") },
-    { token: "--signal-orange-text", hex: "#B8370E", role: bi("Orange as text (AA)", "Oranye untuk teks (AA)"), dark: true },
-    { token: "--signal-orange-soft", hex: "#FDECE6", role: bi("Lead card", "Kartu unggulan") },
-    { token: "--blueprint-blue", hex: "#2457C5", role: bi("Anchors, links", "Landmark, tautan"), dark: true },
-    { token: "--status-fit", hex: "#16794F", role: bi("Good fit / high", "Cocok / tinggi"), dark: true },
-    { token: "--status-warn", hex: "#B86E00", role: bi("Conditional (marks)", "Bersyarat (tanda)"), dark: true },
-    { token: "--status-avoid", hex: "#B83227", role: bi("Avoid / low", "Hindari / rendah"), dark: true },
+    { token: "--bg-canvas", hex: "#F6F4EF", role: "Canvas" },
+    { token: "--bg-surface", hex: "#FDFCFA", role: "Panels, cards" },
+    { token: "--bg-subtle", hex: "#EDEAE2", role: "Table heads, tracks" },
+    { token: "--border-hairline", hex: "#D8D3C8", role: "1px blueprint lines" },
+    { token: "--ink-primary", hex: "#161513", role: "Titles, numbers", dark: true },
+    { token: "--ink-secondary", hex: "#57534E", role: "Body copy", dark: true },
+    { token: "--ink-muted", hex: "#6B655C", role: "Technical labels (AA)", dark: true },
+    { token: "--signal-orange", hex: "#E85A2A", role: "CTA, high gap" },
+    { token: "--signal-orange-text", hex: "#B8370E", role: "Orange as text (AA)", dark: true },
+    { token: "--signal-orange-soft", hex: "#FDECE6", role: "Lead card" },
+    { token: "--blueprint-blue", hex: "#2457C5", role: "Anchors, links", dark: true },
+    { token: "--status-fit", hex: "#16794F", role: "Good fit / high", dark: true },
+    { token: "--status-warn", hex: "#B86E00", role: "Conditional (marks)", dark: true },
+    { token: "--status-avoid", hex: "#B83227", role: "Avoid / low", dark: true },
   ];
 
   return (
@@ -44,20 +44,17 @@ export function PlaygroundContent() {
       <TopNav />
       <main className="mx-auto max-w-[1180px] space-y-10 px-4 py-8 sm:px-6">
         <header>
-          <MonoLabel tone="signal">{bi("Internal · design system", "Internal · sistem desain")}</MonoLabel>
+          <MonoLabel tone="signal">{"Internal · design system"}</MonoLabel>
           <h1 className="mt-2 text-[32px] font-bold tracking-[-0.03em]">
-            Urban Blueprint <HumanUnderline>{bi("primitives", "komponen dasar")}</HumanUnderline>
+            Urban Blueprint <HumanUnderline>{"primitives"}</HumanUnderline>
           </h1>
           <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-ink-2">
-            {bi(
-              "Warm drafting paper, hairline borders, signal orange, and two type families: Plus Jakarta Sans for reading, JetBrains Mono for anything technical.",
-              "Nuansa kertas cetak biru hangat, garis tipis, aksen oranye sinyal, serta dua keluarga huruf: Plus Jakarta Sans untuk bacaan dan JetBrains Mono untuk angka teknis.",
-            )}
+            {"Warm drafting paper, hairline borders, signal orange, and two type families: Plus Jakarta Sans for reading, JetBrains Mono for anything technical."}
           </p>
         </header>
 
         <section>
-          <SectionHeading index="A" title={bi("Colour tokens", "Token warna")} />
+          <SectionHeading index="A" title={"Colour tokens"} />
           <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
             {swatches.map((swatch) => (
               <li key={swatch.token} className="border border-hairline bg-surface">
@@ -75,7 +72,7 @@ export function PlaygroundContent() {
             ))}
           </ul>
           <div className="mt-3 border border-hairline bg-surface p-3">
-            <MonoLabel>{bi("Opportunity gap ramp", "Skala warna ruang buka")}</MonoLabel>
+            <MonoLabel>{"Opportunity gap ramp"}</MonoLabel>
             <div className="mt-2 flex">
               {GAP_STOPS.map((stop) => (
                 <div key={stop.gap} className="flex-1">
@@ -88,45 +85,36 @@ export function PlaygroundContent() {
         </section>
 
         <section>
-          <SectionHeading index="B" title={bi("Typography", "Tipografi")} />
+          <SectionHeading index="B" title={"Typography"} />
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             <BlueprintFrame className="p-4">
-              <MonoLabel>{bi("Plus Jakarta Sans · UI and editorial", "Plus Jakarta Sans · UI dan editorial")}</MonoLabel>
+              <MonoLabel>{"Plus Jakarta Sans · UI and editorial"}</MonoLabel>
               <p className="mt-2 text-[34px] font-bold leading-none tracking-[-0.03em]">
-                {bi("Find what is missing.", "Temukan yang belum ada.")}
+                {"Find what is missing."}
               </p>
               <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-                {bi(
-                  "Body copy stays calm and readable in dense panels. Rp50M in Surabaya, near Gubeng.",
-                  "Teks isi tetap tenang dan mudah dibaca di panel padat. Rp50 juta di Surabaya, dekat Gubeng.",
-                )}
+                {"Body copy stays calm and readable in dense panels. ₹10L in Chennai, near T. Nagar."}
               </p>
             </BlueprintFrame>
             <BlueprintFrame className="p-4">
-              <MonoLabel>{bi("JetBrains Mono · tabular technical data", "JetBrains Mono · data teknis tabular")}</MonoLabel>
+              <MonoLabel>{"JetBrains Mono · tabular technical data"}</MonoLabel>
               <p className="mt-2 font-mono text-[34px] font-semibold leading-none">86/100 · +3.4</p>
               <p className="mt-3 font-mono text-[12px] leading-relaxed text-ink-2">
-                {bi("H3 8964a4c2a3fffff · KBLI 96100 · 500m · 42/day · 0.84%", "H3 8964a4c2a3fffff · KBLI 96100 · 500m · 42/hari · 0.84%")}
+                {"H3 8964a4c2a3fffff · NIC 2008 96100 · 500m · 42/day · 0.84%"}
                 <br />
-                {bi(
-                  "1,111,111.11 / 8,888,888.88 — digits align in columns",
-                  "1,111,111.11 / 8,888,888.88 — angka sejajar rapi dalam kolom",
-                )}
+                {"1,111,111.11 / 8,888,888.88 — digits align in columns"}
               </p>
             </BlueprintFrame>
           </div>
         </section>
 
         <section>
-          <SectionHeading index="C" title={bi("Frames, badges and provenance tags", "Bingkai, lencana & tag sumber")} />
+          <SectionHeading index="C" title={"Frames, badges and provenance tags"} />
           <div className="mt-4 grid gap-5 md:grid-cols-2">
             <BlueprintFrame marks className="p-4">
               <MonoLabel>BlueprintFrame · marks</MonoLabel>
               <p className="mt-2 text-[14px] text-ink-2">
-                {bi(
-                  "Corner registration marks are reserved for hero cards and key panels.",
-                  "Tanda registrasi sudut khusus digunakan pada kartu utama dan panel penting.",
-                )}
+                {"Corner registration marks are reserved for hero cards and key panels."}
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <BadgeFit level="good_fit" locale={locale} />
@@ -148,30 +136,30 @@ export function PlaygroundContent() {
                 <FixtureBadge locale={locale} />
               </div>
               <p className="mt-3 text-[14px]">
-                {bi("Budget", "Modal")} <CurrencyDisplay idr={50_000_000} className="text-[14px]" />
+                {"Budget"} <CurrencyDisplay inr={1_000_000} className="text-[14px]" />
               </p>
               <p className="mt-1 text-[14px]">
-                {bi("Ticket", "Transaksi")} <CurrencyDisplay idr={18_000} compact={false} className="text-[14px]" />
+                {"Ticket"} <CurrencyDisplay inr={180} compact={false} className="text-[14px]" />
               </p>
             </BlueprintFrame>
           </div>
         </section>
 
         <section>
-          <SectionHeading index="D" title={bi("Controls and micro-sounds", "Kontrol & suara mikro")} />
+          <SectionHeading index="D" title={"Controls and micro-sounds"} />
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button variant="primary">{bi("Primary action", "Aksi utama")}</Button>
-            <Button variant="secondary">{bi("Secondary", "Sekunder")}</Button>
-            <Button variant="ghost">{bi("Ghost", "Transparan")}</Button>
+            <Button variant="primary">{"Primary action"}</Button>
+            <Button variant="secondary">{"Secondary"}</Button>
+            <Button variant="ghost">{"Ghost"}</Button>
             <Button variant="primary" disabled>
-              {bi("Disabled", "Nonaktif")}
+              {"Disabled"}
             </Button>
           </div>
           <PlaygroundInteractive />
         </section>
 
         <section>
-          <SectionHeading index="E" title={bi("Dual score meters", "Meteran dua skor")} />
+          <SectionHeading index="E" title={"Dual score meters"} />
           <div className="mt-3 max-w-[400px]">
             <DualScoreMeters
               locale={locale}
@@ -180,7 +168,7 @@ export function PlaygroundContent() {
               density={{ city_residents_per_business: 10100 }}
             />
             <p className="mt-2 text-[12px] text-ink-3">
-              {bi("Sample values for layout only.", "Nilai contoh untuk tata letak saja.")}
+              {"Sample values for layout only."}
             </p>
           </div>
         </section>

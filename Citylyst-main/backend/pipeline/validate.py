@@ -1,4 +1,4 @@
-"""`citylyst-pipeline validate`: consistency checks across configs and hand-entered data.
+"""`launchgrid-pipeline validate`: consistency checks across configs and hand-entered data.
 
 Errors break the pipeline or mislead the agent (unknown token, broken reference, missing field the API
 needs) and make the command exit 1. Warnings are worth fixing but nothing breaks.
@@ -18,12 +18,12 @@ from pipeline.vocabulary import driver_aliases, load_vocabulary
 
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 REQUIRED_KEYS = [
-    "id", "name", "short_name", "sector", "kbli", "permit_risk", "demand_scale", "catchment_m", "pattern",
-    "segment_label", "drivers", "anchors", "substitutes", "capital_idr", "money", "revenue_model",
+    "id", "name", "short_name", "sector", "nic", "permit_risk", "demand_scale", "catchment_m", "pattern",
+    "segment_label", "drivers", "anchors", "substitutes", "capital_inr", "money", "revenue_model",
     "time_need", "risk_class", "skill", "assets_required", "special_requirements", "in_hackathon_scope",
 ]  # fmt: skip
-INSTITUTION_TYPES = {"", "universitas", "institut", "politeknik", "sekolah_tinggi", "akademi", "akademi_komunitas"}
-OWNERSHIP = {"", "negeri", "swasta", "kedinasan"}
+INSTITUTION_TYPES = {"", "university", "institute", "polytechnic", "college", "academy"}
+OWNERSHIP = {"", "public", "private", "aided", "deemed"}
 
 
 @dataclass
@@ -83,11 +83,11 @@ def _check_business_types(vocab: dict, report: Report) -> None:
                 report.error(where, f"{key} {bt.get(key)!r} not in vocabulary")
         if bt.get("permit_risk") is not None and bt["permit_risk"] not in enums["permit_risk"]:
             report.error(where, f"permit_risk {bt['permit_risk']!r} not in vocabulary")
-        kbli = bt.get("kbli") or {}
-        if kbli.get("status") not in enums["kbli_status"]:
-            report.error(where, f"kbli.status {kbli.get('status')!r} not in vocabulary")
-        if kbli.get("code") and not re.fullmatch(r"\d{5}", str(kbli["code"])):
-            report.error(where, f"kbli.code {kbli['code']!r} must be 5 digits")
+        nic = bt.get("nic") or {}
+        if nic.get("status") not in enums["nic_status"]:
+            report.error(where, f"nic.status {nic.get('status')!r} not in vocabulary")
+        if nic.get("code") and not re.fullmatch(r"\d{5}", str(nic["code"])):
+            report.error(where, f"nic.code {nic['code']!r} must be 5 digits")
         pattern = (bt.get("pattern") or {}).get("initial")
         if pattern is not None and pattern not in enums["competition_pattern"]:
             report.error(where, f"pattern {pattern!r} not in vocabulary")
@@ -115,16 +115,16 @@ def _check_business_types(vocab: dict, report: Report) -> None:
         for token in bt.get("assets_required") or []:
             if token not in assets:
                 report.error(where, f"unknown asset {token!r}")
-        capital = bt.get("capital_idr") or {}
+        capital = bt.get("capital_inr") or {}
         if capital.get("min") and capital.get("max") and capital["min"] > capital["max"]:
-            report.error(where, "capital_idr.min is larger than max")
+            report.error(where, "capital_inr.min is larger than max")
         if bt.get("in_hackathon_scope"):
             money = bt.get("money") or {}
             needed = {
-                "kbli.code": kbli.get("code"), "kbli.title": kbli.get("title"), "permit_risk": bt.get("permit_risk"),
-                "capital_idr.min": capital.get("min"), "capital_idr.max": capital.get("max"),
+                "nic.code": nic.get("code"), "nic.title": nic.get("title"), "permit_risk": bt.get("permit_risk"),
+                "capital_inr.min": capital.get("min"), "capital_inr.max": capital.get("max"),
                 **{f"money.{k}": money.get(k) for k in
-                   ("avg_ticket_idr", "gross_margin_pct", "monthly_rent_idr", "other_monthly_costs_idr")},
+                   ("avg_ticket_inr", "gross_margin_pct", "monthly_rent_inr", "other_monthly_costs_inr")},
             }  # fmt: skip
             for key, value in needed.items():
                 if value in (None, ""):
@@ -174,13 +174,13 @@ def _check_regions(report: Report) -> set[str]:
         regions.add(raw.get("id"))
         if raw.get("id") != path.stem:
             report.error(where, "id must equal the file name")
-        if not re.fullmatch(r"\d{4}", str(raw.get("bps_code"))):
-            report.error(where, "bps_code must be the 4-digit BPS regency/city code")
-        umk = (raw.get("labor") or {}).get("umk_idr")
-        if umk is None:
-            report.warn(where, "labor.umk_idr not filled (staff cost and city-level wage factor)")
-        elif not isinstance(umk, int) or umk < 1_000_000:
-            report.error(where, "labor.umk_idr must be a monthly amount in whole Rupiah")
+        if not re.fullmatch(r"\d{4}", str(raw.get("census_code"))):
+            report.error(where, "census_code must be the 4-digit Census of India regency/city code")
+        min_wage = (raw.get("labor") or {}).get("minimum_wage_inr")
+        if min_wage is None:
+            report.warn(where, "labor.minimum_wage_inr not filled (staff cost and city-level wage factor)")
+        elif not isinstance(min_wage, int) or min_wage < 1_000_000:
+            report.error(where, "labor.minimum_wage_inr must be a monthly amount in whole Indian Rupees")
     return regions
 
 
@@ -207,7 +207,7 @@ def _check_campuses(regions: set[str], report: Report) -> None:
         try:
             lat, lon = float(row.lat), float(row.lon)
             if not (-11.5 <= lat <= 6.5 and 94.5 <= lon <= 141.5):
-                report.error(where, "coordinates outside Indonesia")
+                report.error(where, "coordinates outside India")
         except ValueError:
             report.error(where, "lat/lon must be numbers")
         for column in ("students_at_campus", "on_campus_housing_capacity"):
@@ -224,8 +224,8 @@ def _check_campuses(regions: set[str], report: Report) -> None:
             report.error(f"institutions.{institution}", f"campus student shares add up to {total:.0f}%")
     for row in inst.itertuples(index=False):
         where = f"institutions.{row.institution_id}"
-        if row.pddikti_code and not re.fullmatch(r"\d{6}", row.pddikti_code):
-            report.error(where, "pddikti_code must be the 6-digit PDDikti code")
+        if row.aishe_code and not re.fullmatch(r"\d{6}", row.aishe_code):
+            report.error(where, "aishe_code must be the 6-digit AISHE code")
         if row.institution_type not in INSTITUTION_TYPES:
             report.error(where, f"institution_type {row.institution_type!r} not allowed")
         if row.ownership not in OWNERSHIP:
@@ -236,7 +236,7 @@ def _check_campuses(regions: set[str], report: Report) -> None:
                 report.error(where, f"{column} must be a whole number")
     verified = (inst["verified"] == "true").sum()
     with_students = (inst["students_total"] != "").sum()
-    report.warn("institutions", f"{verified} of {len(inst)} verified in PDDikti; {with_students} have student counts")
+    report.warn("institutions", f"{verified} of {len(inst)} verified in AISHE; {with_students} have student counts")
 
 
 def run_validation() -> Report:

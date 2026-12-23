@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
-import { formatIdr, formatUsdApprox } from "@/lib/format";
+import { formatInr, formatUsdApprox } from "@/lib/format";
 import { localizeConfidenceLabel, localizeFitLabel } from "@/lib/i18n";
-import type { ConfidenceLevel, Locale, UserFitBasis, UserFitLevel } from "@/types/citylyst";
+import type { ConfidenceLevel, Locale, UserFitBasis, UserFitLevel } from "@/types/launchgrid";
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
@@ -101,16 +101,14 @@ export function MonoLabel({
 
 const FIT_META: Record<
   UserFitLevel,
-  { label: string; compactLabel: string; className: string; dot: string; tip: string; tipId: string }
+  { label: string; compactLabel: string; className: string; dot: string; tip: string }
 > = {
   good_fit: {
     label: "Great fit for you",
     compactLabel: "Great fit",
     className: "border-fit/40 text-fit",
     dot: "bg-fit",
-    // Not "matches your experience": many types need no particular skill, so nothing was matched.
     tip: "Fits your budget, and nothing in your profile works against it.",
-    tipId: "Sesuai dengan modalmu, dan tidak ada kendala pada profilmu.",
   },
   conditional_fit: {
     label: "Fit with conditions",
@@ -118,7 +116,6 @@ const FIT_META: Record<
     className: "border-warn/50 text-warn-text",
     dot: "bg-warn",
     tip: "Viable with extra steps, staff, or a specific licence.",
-    tipId: "Layak dijalankan dengan langkah tambahan, tenaga kerja, atau izin khusus.",
   },
   low_fit: {
     label: "Tougher fit",
@@ -126,7 +123,6 @@ const FIT_META: Record<
     className: "border-avoid/40 text-avoid",
     dot: "bg-avoid",
     tip: "Does not match your stated budget, time, or risk comfort.",
-    tipId: "Kurang sesuai dengan modal, waktu, atau toleransi risiko yang dipilih.",
   },
 };
 
@@ -135,14 +131,12 @@ const BUDGET_ONLY_FIT = {
   label: "Fits your budget",
   compactLabel: "Fits budget",
   tip: "Only your budget was checked. Add your time, risk and skills for a personal fit check.",
-  tipId: "Baru modal yang dicek. Tambahkan waktu, risiko, dan keahlian untuk cek kecocokan personal.",
 };
 
 export function BadgeFit({
   level,
   basis = "profile",
   compact = false,
-  locale = "en",
 }: {
   level: UserFitLevel;
   basis?: UserFitBasis;
@@ -150,10 +144,10 @@ export function BadgeFit({
   locale?: Locale;
 }) {
   const meta = level === "good_fit" && basis === "budget" ? { ...FIT_META[level], ...BUDGET_ONLY_FIT } : FIT_META[level];
-  const label = locale === "id" ? localizeFitLabel(level, basis, "id") : compact ? meta.compactLabel : meta.label;
+  const label = compact ? meta.compactLabel : meta.label;
   return (
     <span
-      title={locale === "id" ? meta.tipId : meta.tip}
+      title={meta.tip}
       className={cx(
         "mono-label inline-flex items-center gap-1.5 rounded-bp border bg-surface whitespace-nowrap",
         compact ? "px-1.5 py-0.5" : "px-2 py-1",
@@ -168,7 +162,7 @@ export function BadgeFit({
 
 const CONFIDENCE_META: Record<
   ConfidenceLevel,
-  { label: string; compactLabel: string; className: string; bars: number; tip: string; tipId: string }
+  { label: string; compactLabel: string; className: string; bars: number; tip: string }
 > = {
   high: {
     label: "Fair data coverage",
@@ -176,7 +170,6 @@ const CONFIDENCE_META: Record<
     className: "border-fit/40 text-fit",
     bars: 3,
     tip: "More than half of this trade is on the open maps. Still count rivals on foot.",
-    tipId: "Lebih dari separuh usaha jenis ini ada di peta terbuka. Tetap hitung pesaing di lapangan.",
   },
   medium: {
     label: "Partial data coverage",
@@ -184,7 +177,6 @@ const CONFIDENCE_META: Record<
     className: "border-warn/50 text-warn-text",
     bars: 2,
     tip: "Moderate map coverage — verify nearby shops on foot.",
-    tipId: "Cakupan peta cukup — tetap cek usaha sekitar secara langsung.",
   },
   low: {
     label: "Low data confidence",
@@ -192,7 +184,6 @@ const CONFIDENCE_META: Record<
     className: "border-avoid/40 text-avoid",
     bars: 1,
     tip: "Sparse public mapping here — check the street yourself before deciding.",
-    tipId: "Pemetaan publik di sini masih tipis — survei jalanan secara langsung sebelum memutuskan.",
   },
 };
 
@@ -206,10 +197,10 @@ export function BadgeConfidence({
   locale?: Locale;
 }) {
   const meta = CONFIDENCE_META[level];
-  const label = locale === "id" ? localizeConfidenceLabel(level, "id") : compact ? meta.compactLabel : meta.label;
+  const label = compact ? meta.compactLabel : meta.label;
   return (
     <span
-      title={locale === "id" ? meta.tipId : meta.tip}
+      title={meta.tip}
       className={cx(
         "mono-label inline-flex items-center gap-1.5 rounded-bp border bg-surface whitespace-nowrap",
         compact ? "px-1.5 py-0.5" : "px-2 py-1",
@@ -239,7 +230,6 @@ export function BadgeConfidence({
 export function SourceTag({
   source,
   asOf,
-  locale = "en",
 }: {
   source: "assumption" | string;
   asOf?: string;
@@ -251,7 +241,6 @@ export function SourceTag({
   // Values the person gave in their profile ("your budget", "your target", "your own premises").
   const isYours = source.startsWith("your ");
   const isUnset = source === "not set";
-  const isId = locale === "id";
   return (
     <span
       className={cx(
@@ -266,50 +255,30 @@ export function SourceTag({
       )}
       title={
         isAssumption
-          ? isId
-            ? "Perkiraan yang bisa kamu ubah sendiri"
-            : "Editable estimate, not sourced data"
+          ? "Editable estimate, not sourced data"
           : isFieldVerified
-            ? isId
-              ? "Diverifikasi langsung dari survei lapangan"
-              : "Verified directly from field survey"
+            ? "Verified directly from field survey"
             : isUserAdjusted
-              ? isId
-                ? "Diubah langsung oleh kamu"
-                : "Adjusted by you"
+              ? "Adjusted by you"
               : isYours
-                ? isId
-                  ? `Dari profilmu: ${source.slice(5)}`
-                  : `From your profile: ${source.slice(5)}`
+                ? `From your profile: ${source.slice(5)}`
                 : isUnset
-                  ? isId
-                    ? "Belum diatur di profil"
-                    : "Not set in your profile"
-                  : `${isId ? "Sumber" : "Source"}: ${source}`
+                  ? "Not set in your profile"
+                  : `Source: ${source}`
       }
     >
       <span className="truncate">
         {isAssumption
-          ? isId
-            ? "Perkiraan"
-            : "Estimate"
+          ? "Estimate"
           : isFieldVerified
-            ? isId
-              ? "Survei"
-              : "Surveyed"
+            ? "Surveyed"
             : isUserAdjusted
-              ? isId
-                ? "Diubah"
-                : "Edited"
+              ? "Edited"
               : isYours
-                ? isId
-                  ? "Kamu"
-                  : "You"
+                ? "You"
                 : isUnset
-                  ? isId
-                    ? "Belum diatur"
-                    : "Not set"
-                  : `${isId ? "Sumber" : "Src"}: ${source}${asOf ? ` · ${asOf}` : ""}`}
+                  ? "Not set"
+                  : `Src: ${source}${asOf ? ` · ${asOf}` : ""}`}
       </span>
     </span>
   );
@@ -345,18 +314,18 @@ export function HumanUnderline({ children, className }: { children: ReactNode; c
 /* -------------------------------------------------------- CurrencyDisplay */
 
 export function CurrencyDisplay({
-  idr,
+  inr,
   className,
   compact = true,
 }: {
-  idr: number;
+  inr: number;
   className?: string;
   compact?: boolean;
 }) {
   return (
     <span className={cx("font-mono tnum whitespace-nowrap", className)}>
-      {formatIdr(idr, { compact })}
-      <span className="text-ink-3"> · {formatUsdApprox(idr)}</span>
+      {formatInr(inr, { compact })}
+      <span className="text-ink-3"> · {formatUsdApprox(inr)}</span>
     </span>
   );
 }
@@ -422,25 +391,19 @@ export function Chip({
 export function FixtureBadge({
   className,
   label,
-  locale = "en",
 }: {
   className?: string;
   label?: string;
   locale?: Locale;
 }) {
-  const isId = locale === "id";
-  const text = label ?? (isId ? "Data contoh" : "Sample data");
+  const text = label ?? "Sample data";
   return (
     <span
       className={cx(
         "mono-label inline-flex items-center gap-1.5 rounded-bp border border-dashed border-strong bg-surface px-1.5 py-0.5 text-ink",
         className,
       )}
-      title={
-        isId
-          ? "Angka contoh ilustrasi di atas peta kota asli. Diganti data kota live saat tersambung."
-          : "Illustrative sample numbers on a real neighborhood map. Replaced by live city data when connected."
-      }
+      title="Illustrative sample numbers on a real neighborhood map. Replaced by live city data when connected."
     >
       <span aria-hidden className="size-1.5 bg-signal" />
       {text}

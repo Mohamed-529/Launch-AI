@@ -1,7 +1,6 @@
 import { requiredCustomers, type BreakEvenInputs } from "./breakEven.ts";
-import { formatDecimal, formatIdr, formatInt, formatTypical } from "./format.ts";
-import { localizeBusinessName, localizeFitLabel, type Locale } from "./i18n.ts";
-import { localizeSpecialRequirement } from "./i18nData.ts";
+import { formatDecimal, formatInr, formatInt, formatTypical } from "./format.ts";
+import { localizeBusinessName, type Locale } from "./i18n.ts";
 import { effectiveBasis, rankedExpected, rankedGap } from "./ranking.ts";
 import type {
   BlueprintSnapshot,
@@ -12,12 +11,12 @@ import type {
   PermitRiskLevel,
   RankingBasis,
   RecommendationItem,
-} from "@/types/citylyst";
+} from "@/types/launchgrid";
 
 export const EMPTY_FIELD_FINDINGS: FieldFindings = {
   extra_unmapped_competitors: 0,
   closed_competitor_ids: [],
-  actual_monthly_rent_idr: null,
+  actual_monthly_rent_inr: null,
   zoning_check: "unchecked",
   checked_items: [],
   notes: "",
@@ -33,7 +32,7 @@ export function hasFieldChanges(findings: FieldFindings | undefined | null): boo
   return (
     findings.extra_unmapped_competitors > 0 ||
     findings.closed_competitor_ids.length > 0 ||
-    findings.actual_monthly_rent_idr !== null ||
+    findings.actual_monthly_rent_inr !== null ||
     findings.zoning_check !== "unchecked" ||
     findings.checked_items.length > 0 ||
     findings.notes.trim().length > 0
@@ -42,21 +41,21 @@ export function hasFieldChanges(findings: FieldFindings | undefined | null): boo
 
 /** Every cost input a person can change, in the order the plan lists them. */
 export const OVERRIDE_KEYS = [
-  "initial_capital_idr",
-  "monthly_rent_idr",
-  "staff_monthly_idr",
-  "other_monthly_costs_idr",
-  "avg_ticket_idr",
+  "initial_capital_inr",
+  "monthly_rent_inr",
+  "staff_monthly_inr",
+  "other_monthly_costs_inr",
+  "avg_ticket_inr",
   "gross_margin_pct",
   "payback_months",
-  "owner_income_idr",
+  "owner_income_inr",
 ] as const satisfies readonly (keyof BreakEvenOverrides)[];
 
 /** Merge default break-even assumptions with user slider edits and field-verified rent. */
 export function mergeBreakEvenInputs(
   defaults: BreakEvenInputs,
   overrides?: BreakEvenOverrides | null,
-  actualRentIdr?: number | null,
+  actualRentInr?: number | null,
 ): BreakEvenInputs {
   const meta: Record<string, string> = { ...defaults.assumptions_meta };
   const merged: BreakEvenInputs = { ...defaults, assumptions_meta: meta };
@@ -69,24 +68,17 @@ export function mergeBreakEvenInputs(
       }
     }
   }
-  if (actualRentIdr !== undefined && actualRentIdr !== null) {
-    merged.monthly_rent_idr = actualRentIdr;
-    meta.monthly_rent_idr = "field verified";
+  if (actualRentInr !== undefined && actualRentInr !== null) {
+    merged.monthly_rent_inr = actualRentInr;
+    meta.monthly_rent_inr = "field verified";
   }
   return merged;
 }
 
-const VERDICT_LABEL: Record<Locale, Record<CalibrationVerdict, string>> = {
-  en: {
-    go: "Go — field numbers support moving forward",
-    caution: "Proceed with caution — verify remaining items",
-    reconsider: "Reconsider — field reality narrows or blocks this spot",
-  },
-  id: {
-    go: "Layak Lanjut — fakta lapangan mendukung",
-    caution: "Lanjut dengan Catatan — cek risiko tersisa",
-    reconsider: "Pertimbangkan Ulang — celah tertutup atau terkendala",
-  },
+const VERDICT_LABEL: Record<CalibrationVerdict, string> = {
+  go: "Go — field numbers support moving forward",
+  caution: "Proceed with caution — verify remaining items",
+  reconsider: "Reconsider — field reality narrows or blocks this spot",
 };
 
 /**
@@ -101,7 +93,6 @@ export function computeCalibration(
   runBasis?: RankingBasis,
   locale: Locale = "en",
 ): CalibrationResult {
-  const isId = locale === "id";
   const basis = effectiveBasis(item, runBasis);
   const spread = item.scores.peer_spread;
   const rawExisting = Math.round(item.scores.existing_count);
@@ -122,17 +113,14 @@ export function computeCalibration(
         ? adjMedian
         : adjustedGap;
 
-  const effectiveBe = mergeBreakEvenInputs(item.break_even_defaults, overrides, findings.actual_monthly_rent_idr);
+  const effectiveBe = mergeBreakEvenInputs(item.break_even_defaults, overrides, findings.actual_monthly_rent_inr);
   const rawBe = requiredCustomers(item.break_even_defaults);
   const adjBe = requiredCustomers(effectiveBe);
   const rawPerDay = Math.ceil(rawBe.perDay);
   const adjPerDay = Math.ceil(adjBe.perDay);
   const pop = Math.round(effectiveBe.catchment_population);
-  // Same basis as the finance tab and the plan (before rounding up), so one spot has one share everywhere.
   const adjShare = pop > 0 ? Number(adjBe.sharePct.toFixed(2)) : null;
 
-  // What similar areas have, on the benchmark this run ranks with. Said as a count next to the person's own count;
-  // a signed "gap" needs explaining and used to differ from the one on the card.
   const typical = formatTypical(rankedExpected(item, basis));
   const reasons: string[] = [];
   let blockers = 0;
@@ -141,115 +129,78 @@ export function computeCalibration(
   if (findings.zoning_check === "restricted") {
     blockers += 1;
     reasons.push(
-      isId
-        ? "Zonasi RDTR tercatat terbatas/dilarang di GISTARU — jangan menandatangani sewa sebelum ada kejelasan izin."
-        : "GISTARU zoning check marked this spot as restricted — do not sign a lease without formal clearance.",
+      "Master Plan zoning check marked this spot as restricted — do not sign a lease without formal municipal clearance.",
     );
   } else if (findings.zoning_check === "allowed") {
-    reasons.push(
-      isId
-        ? "Zonasi RDTR sudah dikonfirmasi diizinkan melalui cek lapangan/GISTARU."
-        : "RDTR zoning confirmed as allowed during field verification.",
-    );
+    reasons.push("Master Plan commercial zoning confirmed as allowed during field verification.");
   } else {
     cautions += 1;
-    reasons.push(
-      isId
-        ? "Zonasi RDTR di GISTARU belum dikonfirmasi."
-        : "RDTR zoning on GISTARU has not been confirmed yet.",
-    );
+    reasons.push("Master Plan land-use zoning on the city planning portal has not been confirmed yet.");
   }
 
   if (extra > 0 || closedCount > 0) {
     if (adjustedRanked <= 0) {
       blockers += 1;
       reasons.push(
-        isId
-          ? `Kamu menghitung ${adjustedExisting} pesaing aktif (di peta ${rawExisting}), sedangkan area mirip punya sekitar ${typical}. Di sini pasarnya sudah terisi.`
-          : `You counted ${adjustedExisting} active rivals (${rawExisting} on the map); similar areas have about ${typical}. The market here is already served.`,
+        `You counted ${adjustedExisting} active rivals (${rawExisting} on the map); similar areas have about ${typical}. The market here is already served.`,
       );
     } else if (adjustedRanked < 0.75) {
       cautions += 1;
       reasons.push(
-        isId
-          ? `Kamu menghitung ${adjustedExisting} pesaing aktif (di peta ${rawExisting}), hampir sama dengan area mirip (sekitar ${typical}). Bedanya tipis.`
-          : `You counted ${adjustedExisting} active rivals (${rawExisting} on the map), close to what similar areas have (about ${typical}). The margin is thin.`,
+        `You counted ${adjustedExisting} active rivals (${rawExisting} on the map), close to what similar areas have (about ${typical}). The margin is thin.`,
       );
     } else {
       reasons.push(
-        isId
-          ? `Dengan ${adjustedExisting} pesaing aktif, tempat ini masih lebih longgar daripada area mirip (sekitar ${typical}).`
-          : `With ${adjustedExisting} active rivals, this spot still has fewer than similar areas (about ${typical}).`,
+        `With ${adjustedExisting} active rivals, this spot still has fewer than similar areas (about ${typical}).`,
       );
     }
   } else if (adjustedRanked <= 0) {
     blockers += 1;
-    reasons.push(
-      isId
-        ? `Sudah ada ${adjustedExisting} pesaing, sama atau lebih banyak daripada area mirip (sekitar ${typical}).`
-        : `${adjustedExisting} rivals are already here, as many as similar areas or more (about ${typical}).`,
-    );
+    reasons.push(`${adjustedExisting} rivals are already here, as many as similar areas or more (about ${typical}).`);
   } else if (adjustedRanked < 0.75) {
     cautions += 1;
     reasons.push(
-      isId
-        ? `Bedanya dengan area mirip tipis (${adjustedExisting} di sini, sekitar ${typical} di sana): satu pesaing rumahan yang belum tercatat sudah menutupnya.`
-        : `The difference with similar areas is thin (${adjustedExisting} here, about ${typical} there): one unmapped rival would close it.`,
+      `The difference with similar areas is thin (${adjustedExisting} here, about ${typical} there): one unmapped rival would close it.`,
     );
   }
 
-  const rentChanged = effectiveBe.monthly_rent_idr !== item.break_even_defaults.monthly_rent_idr;
+  const rentChanged = effectiveBe.monthly_rent_inr !== item.break_even_defaults.monthly_rent_inr;
   if (rentChanged || adjPerDay !== rawPerDay) {
-    // Only the rent gets the blame for a change the rent made.
     const moved = adjPerDay !== rawPerDay;
     reasons.push(
-      isId
-        ? `${rentChanged ? `Dengan sewa ${formatIdr(effectiveBe.monthly_rent_idr)}/bln` : "Dengan angka yang kamu ubah"}, target balik modal ${moved ? `berubah dari ${rawPerDay} menjadi` : "tetap"} ${adjPerDay} pelanggan/hari` +
-            (adjShare !== null ? ` (${formatDecimal(adjShare, 2)}% dari ${formatInt(pop)} penduduk sekitar).` : ".")
-        : `${rentChanged ? `At ${formatIdr(effectiveBe.monthly_rent_idr)}/mo rent` : "With the figures you changed"}, break-even ${moved ? `shifts from ${rawPerDay} to` : "stays at"} ${adjPerDay} customers/day` +
-            (adjShare !== null ? ` (${formatDecimal(adjShare, 2)}% of ${formatInt(pop)} nearby residents).` : "."),
+      `${rentChanged ? `At ${formatInr(effectiveBe.monthly_rent_inr)}/mo rent` : "With the figures you changed"}, break-even ${moved ? `shifts from ${rawPerDay} to` : "stays at"} ${adjPerDay} customers/day` +
+        (adjShare !== null ? ` (${formatDecimal(adjShare, 2)}% of ${formatInt(pop)} nearby residents).` : "."),
     );
   }
 
   if (adjShare !== null && adjShare > 4.0) {
     blockers += 1;
     reasons.push(
-      isId
-        ? `Target ${adjPerDay} pelanggan/hari (${formatDecimal(adjShare, 2)}% penduduk radius ${Math.round(item.catchment_radius_m)} m) terlalu berat untuk UMKM baru.`
-        : `Needing ${adjPerDay} customers/day (${formatDecimal(adjShare, 2)}% of residents within ${Math.round(item.catchment_radius_m)} m) is steep for a new MSME.`,
+      `Needing ${adjPerDay} customers/day (${formatDecimal(adjShare, 2)}% of residents within ${Math.round(item.catchment_radius_m)} m) is steep for a new MSME.`,
     );
   } else if (adjShare !== null && adjShare > 2.0) {
     cautions += 1;
     reasons.push(
-      isId
-        ? `Target ${adjPerDay} pelanggan/hari (${formatDecimal(adjShare, 2)}% penduduk sekitar) butuh lokasi pinggir jalan utama atau harga/margin lebih sehat.`
-        : `Target of ${adjPerDay} customers/day (${formatDecimal(adjShare, 2)}% of nearby residents) needs strong street visibility or tighter costs.`,
+      `Target of ${adjPerDay} customers/day (${formatDecimal(adjShare, 2)}% of nearby residents) needs strong street visibility or tighter costs.`,
     );
   }
 
   if (item.user_fit.level !== "good_fit") {
     cautions += 1;
     reasons.push(
-      isId
-        ? `Kecocokan profil masih “${localizeFitLabel(item.user_fit.level, item.user_fit.basis, "id")}” — perhatikan syarat keahlian, waktu, atau izin khusus.`
-        : `Personal fit is ${item.user_fit.level.replace("_", " ")} — account for skill, time, or licensing conditions.`,
+      `Personal fit is ${item.user_fit.level.replace("_", " ")} — account for skill, time, or licensing conditions.`,
     );
   }
 
   const verdict: CalibrationVerdict = blockers > 0 ? "reconsider" : cautions > 0 ? "caution" : "go";
-  const label = VERDICT_LABEL[locale][verdict];
+  const label = VERDICT_LABEL[verdict];
   const displayName = localizeBusinessName(item.business_id, item.business_name, locale);
-  const synthText = isId
-    ? `Hasil kalibrasi lapangan untuk ${displayName} di ${item.area_name}: ${label}. ` +
-      `Dengan ${adjustedExisting} pesaing aktif (awal ${rawExisting} di peta, +${extra} rumahan, −${closedCount} tutup) ` +
-      `sedangkan area mirip punya sekitar ${typical}. ` +
-      `Dengan sewa ${formatIdr(effectiveBe.monthly_rent_idr)}/bulan, usaha ini butuh sekitar ${adjPerDay} pelanggan/hari` +
-      (adjShare !== null ? ` (${formatDecimal(adjShare, 2)}% dari ${formatInt(pop)} penduduk sekitar).` : ".")
-    : `Field calibration for ${displayName} in ${item.area_name}: ${label}. ` +
-      `With ${adjustedExisting} active competitors (${rawExisting} mapped, +${extra} unmapped, −${closedCount} closed) ` +
-      `where similar areas have about ${typical}. ` +
-      `At ${formatIdr(effectiveBe.monthly_rent_idr)}/month rent, this requires about ${adjPerDay} customers per day` +
-      (adjShare !== null ? ` (${formatDecimal(adjShare, 2)}% of ${formatInt(pop)} nearby residents).` : ".");
+  const synthText =
+    `Field calibration for ${displayName} in ${item.area_name}: ${label}. ` +
+    `With ${adjustedExisting} active competitors (${rawExisting} mapped, +${extra} unmapped, −${closedCount} closed) ` +
+    `where similar areas have about ${typical}. ` +
+    `At ${formatInr(effectiveBe.monthly_rent_inr)}/month rent, this requires about ${adjPerDay} customers per day` +
+    (adjShare !== null ? ` (${formatDecimal(adjShare, 2)}% of ${formatInt(pop)} nearby residents).` : ".");
 
   return {
     h3_index: item.h3_index,
@@ -267,7 +218,7 @@ export function computeCalibration(
     adjusted_ranked_gap: adjustedRanked,
     adjusted_gap_median: adjMedian,
     adjusted_gap_q25: adjQ25,
-    effective_rent_idr: effectiveBe.monthly_rent_idr,
+    effective_rent_inr: effectiveBe.monthly_rent_inr,
     raw_customers_per_day: rawPerDay,
     adjusted_customers_per_day: adjPerDay,
     catchment_population: pop,
@@ -278,7 +229,7 @@ export function computeCalibration(
     reasons,
     synthesis: {
       text: synthText,
-      citations: [{ step_id: "calibration", label: isId ? "Hitungan kalibrasi lapangan" : "Field calibration math" }],
+      citations: [{ step_id: "calibration", label: "Field calibration math" }],
       flagged_numbers: [],
       origin: "template",
     },
@@ -291,117 +242,65 @@ export interface LaunchPhase {
   steps: string[];
 }
 
-const OSS_STEP_BY_RISK: Record<Locale, Record<PermitRiskLevel, string>> = {
-  en: {
-    low: "Register NIB (Nomor Induk Berusaha) on oss.go.id under KBLI — low-risk tier issues NIB immediately as your operating permit.",
-    medium_low:
-      "Register NIB on oss.go.id and sign the self-declared Standard Certificate (Sertifikat Standar pernyataan mandiri).",
-    medium_high:
-      "Register NIB on oss.go.id and complete regional/agency verification for your Standard Certificate before opening doors.",
-    high: "Register NIB on oss.go.id and obtain full verified business license approval (Izin) prior to commercial operation.",
-  },
-  id: {
-    low: "Daftarkan NIB (Nomor Induk Berusaha) di oss.go.id sesuai KBLI — untuk risiko rendah, NIB langsung terbit sekaligus berlaku sebagai izin usaha.",
-    medium_low:
-      "Daftarkan NIB di oss.go.id dan tandatangani Sertifikat Standar pernyataan mandiri secara daring.",
-    medium_high:
-      "Daftarkan NIB di oss.go.id dan selesaikan verifikasi Sertifikat Standar oleh dinas/instansi terkait sebelum resmi buka.",
-    high: "Daftarkan NIB di oss.go.id dan urus persetujuan Izin usaha penuh terverifikasi sebelum beroperasi komersial.",
-  },
+const COMPLIANCE_STEP_BY_RISK: Record<PermitRiskLevel, string> = {
+  low: "Complete free Udyam MSME Registration on udyamregistration.gov.in under NIC 2008 and obtain the State Shops & Establishment registration.",
+  medium_low:
+    "Complete Udyam MSME Registration on udyamregistration.gov.in, Shops & Establishment registration, and applicable municipal Trade Licence / FSSAI Basic Registration.",
+  medium_high:
+    "Complete Udyam Registration, municipal Trade Licence, and sector clearance (FSSAI State Licence / SPCB Consent to Establish) before opening doors.",
+  high: "Complete Udyam Registration and obtain mandatory statutory licence approval (e.g., State Drug Control Form 20/21 with PCI registered pharmacist) prior to commercial operation.",
 };
 
-/** Build a concrete 30-day Indonesia MSME field + OSS-RBA launch roadmap tailored to the spot. */
+/** Build a concrete 30-day Indian MSME field + compliance launch roadmap tailored to the spot. */
 export function buildLaunchRoadmap(
   item: RecommendationItem,
   customersPerDay: number,
   calibration?: CalibrationResult | null,
-  locale: Locale = "en",
-  /** They open in their own place: no lease to compare, sign or put a deposit on. */
+  _locale: Locale = "en",
   ownPremises = false,
 ): LaunchPhase[] {
-  const isId = locale === "id";
   const radius = Math.round(item.catchment_radius_m);
   const zoningDone = calibration?.zoning_check === "allowed";
-  const permitSteps = isId
-    ? [
-        `Siapkan KTP, NPWP, email aktif, dan bukti sewa/kepemilikan tempat untuk KBLI ${item.permit.kbli_code} (${item.permit.kbli_title}).`,
-        OSS_STEP_BY_RISK.id[item.permit.risk_level],
-        ...item.permit.special_requirements.map(
-          (r) => `Syarat khusus: ${localizeSpecialRequirement(r.text, "id")}`,
-        ),
-      ]
-    : [
-        `Prepare KTP, NPWP, active email, and lease/ownership proof for KBLI ${item.permit.kbli_code} (${item.permit.kbli_title}).`,
-        OSS_STEP_BY_RISK.en[item.permit.risk_level],
-        ...item.permit.special_requirements.map((r) => `Special requirement: ${r.text}`),
-      ];
-
-  if (isId) {
-    return [
-      {
-        window: "Hari 1–7",
-        title: ownPremises ? "Survei lapangan & cek tempatmu" : "Survei lapangan & cek lokasi sewa",
-        steps: [
-          `Susuri radius ${radius} m di sekitar ${item.area_name} pada jam sibuk hari kerja dan akhir pekan untuk menghitung pesaing rumahan yang belum ada di peta.`,
-          zoningDone
-            ? `Zonasi RDTR sudah dikonfirmasi diizinkan — simpan tangkapan layar cek GISTARU bersama dokumen ${ownPremises ? "tempatmu" : "sewa"}.`
-            : `Periksa kesesuaian zonasi lahan di GISTARU (${item.permit.gistaru_url}) sebelum ${ownPremises ? "mulai renovasi" : "membayar uang muka sewa"}.`,
-          ownPremises
-            ? "Cek kesiapan tempatmu: pasokan air, daya listrik, saluran pembuangan, dan parkir motor."
-            : "Bandingkan penawaran dari 2–3 kios/ruko sekitar, cek pasokan air, daya listrik, saluran pembuangan, dan parkir motor.",
-        ],
-      },
-      {
-        window: "Hari 8–16",
-        title: `Perizinan OSS-RBA Indonesia (KBLI ${item.permit.kbli_code})`,
-        steps: permitSteps,
-      },
-      {
-        window: "Hari 17–30",
-        title: "Persiapan tempat, dana cadangan & soft launch",
-        steps: [
-          "Sisihkan minimal 3 bulan biaya bulanan sebagai dana cadangan sebelum membelanjakan anggaran renovasi.",
-          `Pantau jumlah pelanggan harian terhadap target balik modal sebesar ${customersPerDay} pelanggan/hari (ini target impas, bukan ramalan omzet).`,
-          "Buka secara bertahap dengan papan nama yang jelas, daftarkan Google Business Profile, dan buat promo pembukaan menyasar titik ramai terdekat.",
-        ],
-      },
-    ];
-  }
+  const permitSteps = [
+    `Prepare Aadhaar, PAN, active email/mobile, bank details, and rent agreement/ownership proof for NIC 2008 ${item.permit.nic_code} (${item.permit.nic_title}).`,
+    COMPLIANCE_STEP_BY_RISK[item.permit.risk_level],
+    ...item.permit.special_requirements.map((r) => `Special requirement: ${r.text}`),
+  ];
 
   return [
     {
       window: "Days 1–7",
       title: ownPremises ? "Ground-truth survey & premises check" : "Ground-truth survey & lease check",
       steps: [
-        `Walk the ${radius} m radius around ${item.area_name} during both weekday peak and weekend hours to count unmapped home-based rivals.`,
+        `Walk the ${radius} m radius around ${item.area_name} during both weekday peak and weekend hours to count unmapped neighbourhood rivals.`,
         zoningDone
-          ? `RDTR zoning already confirmed as allowed — keep a screenshot of your GISTARU check with the ${ownPremises ? "property papers" : "lease file"}.`
-          : `Check parcel zoning compatibility on GISTARU (${item.permit.gistaru_url}) before ${ownPremises ? "you start the fit-out" : "paying any deposit"}.`,
+          ? `Master Plan zoning already confirmed as allowed — keep a screenshot of your planning portal check with the ${ownPremises ? "property papers" : "lease file"}.`
+          : `Check parcel land-use zoning on the city Master Plan portal (${item.permit.zoning_portal_url}) before ${ownPremises ? "you start the fit-out" : "paying any security deposit"}.`,
         ownPremises
-          ? "Check that your place is ready: water, electricity capacity, drainage, and motorbike parking."
-          : "Compare quotes from 2–3 nearby kiosks/ruko, verifying water, electricity capacity, drainage, and motorbike parking.",
+          ? "Check that your place is ready: water supply, 3-phase power load, drainage, and two-wheeler parking."
+          : "Compare quotes from 2–3 nearby shopfronts, verifying water supply, electricity load, drainage, and two-wheeler parking.",
       ],
     },
     {
       window: "Days 8–16",
-      title: `Indonesia OSS-RBA licensing (KBLI ${item.permit.kbli_code})`,
+      title: `India MSME compliance (NIC 2008 ${item.permit.nic_code})`,
       steps: permitSteps,
     },
     {
       window: "Days 17–30",
       title: "Setup, cash buffer & soft launch",
       steps: [
-        "Reserve at least 3 months of monthly costs as working-capital buffer before spending on fit-out.",
+        "Reserve at least 3 months of monthly operating costs as working-capital buffer before spending on fit-out.",
         `Track daily customer count against your reverse break-even benchmark of ${customersPerDay} customers/day (this is a target, not a forecast).`,
-        "Launch locally with neighborhood signage, Google Business Profile listing, and intro promos targeting nearby demand anchors.",
+        "Launch locally with street signage, Google Business Profile listing, UPI QR setup, and intro promos targeting nearby demand anchors.",
       ],
     },
   ];
 }
 
 /* ------------------------------------------------------------------ Blueprint snapshot storage */
-const BLUEPRINT_PREFIX = "citylyst.blueprint.";
-const BLUEPRINT_LATEST_KEY = "citylyst.blueprint.latest";
+const BLUEPRINT_PREFIX = "launchgrid.blueprint.";
+const BLUEPRINT_LATEST_KEY = "launchgrid.blueprint.latest";
 
 export function saveBlueprintSnapshot(snapshot: BlueprintSnapshot): string {
   try {

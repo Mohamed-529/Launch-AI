@@ -7,17 +7,17 @@ import type {
   RankingBasis,
   UserProfile,
   ZoningCheck,
-} from "@/types/citylyst";
+} from "@/types/launchgrid";
 
 export interface ShareSpotPayload {
   v: 1;
-  /** City id (e.g. surabaya, malang, lumajang). */
+  /** City id (e.g. chennai, bengaluru, hyderabad). */
   c: string;
   /** Business type id. */
   b: string;
   /** H3 res-9 cell id. */
   h: string;
-  /** Starting budget in IDR. */
+  /** Starting budget in INR. */
   cap: number;
   /** Optional break-even slider overrides. */
   ov?: BreakEvenOverrides;
@@ -48,8 +48,8 @@ export function compactProfile(profile?: UserProfile | null): Partial<UserProfil
   if (profile.risk) out.risk = profile.risk;
   if (profile.assets?.length) out.assets = profile.assets;
   if (profile.payback_months) out.payback_months = profile.payback_months;
-  if (profile.income_target_idr) out.income_target_idr = profile.income_target_idr;
-  if (profile.monthly_rent_idr) out.monthly_rent_idr = profile.monthly_rent_idr;
+  if (profile.income_target_inr) out.income_target_inr = profile.income_target_inr;
+  if (profile.monthly_rent_inr) out.monthly_rent_inr = profile.monthly_rent_inr;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -63,8 +63,8 @@ function readProfile(raw: unknown): Partial<UserProfile> | undefined {
     risk: r.risk === "low" || r.risk === "medium" || r.risk === "high" ? r.risk : null,
     assets: Array.isArray(r.assets) ? ASSETS.filter((a) => (r.assets as unknown[]).includes(a)) : [],
     payback_months: months !== undefined && months >= 6 && months <= 48 ? Math.round(months) : null,
-    income_target_idr: finitePos(r.income_target_idr) ?? null,
-    monthly_rent_idr: finitePos(r.monthly_rent_idr) ?? null,
+    income_target_inr: finitePos(r.income_target_inr) ?? null,
+    monthly_rent_inr: finitePos(r.monthly_rent_inr) ?? null,
   });
 }
 
@@ -108,7 +108,7 @@ export function compactFieldFindings(findings?: FieldFindings | null): ShareSpot
   const out: NonNullable<ShareSpotPayload["ff"]> = {};
   if (findings.extra_unmapped_competitors > 0) out.extra = findings.extra_unmapped_competitors;
   if (findings.closed_competitor_ids.length > 0) out.closed = findings.closed_competitor_ids.slice(0, 12);
-  if (findings.actual_monthly_rent_idr !== null) out.rent = findings.actual_monthly_rent_idr;
+  if (findings.actual_monthly_rent_inr !== null) out.rent = findings.actual_monthly_rent_inr;
   if (findings.zoning_check !== "unchecked") out.zoning = findings.zoning_check;
   if (findings.notes.trim()) out.notes = findings.notes.trim().slice(0, 240);
   return Object.keys(out).length > 0 ? out : undefined;
@@ -119,7 +119,7 @@ export function expandFieldFindings(compact?: ShareSpotPayload["ff"]): FieldFind
   return {
     extra_unmapped_competitors: compact.extra ?? 0,
     closed_competitor_ids: compact.closed ?? [],
-    actual_monthly_rent_idr: compact.rent ?? null,
+    actual_monthly_rent_inr: compact.rent ?? null,
     zoning_check: compact.zoning ?? "unchecked",
     checked_items: [],
     notes: compact.notes ?? "",
@@ -163,17 +163,17 @@ export function decodeSharePayload(token: string | null | undefined): ShareSpotP
   if (obj.ov && typeof obj.ov === "object") {
     const r = obj.ov as Record<string, unknown>;
     const ov: BreakEvenOverrides = {};
-    if (finiteNonNeg(r.monthly_rent_idr) !== undefined) ov.monthly_rent_idr = finiteNonNeg(r.monthly_rent_idr);
-    if (finitePos(r.avg_ticket_idr) !== undefined) ov.avg_ticket_idr = finitePos(r.avg_ticket_idr);
+    if (finiteNonNeg(r.monthly_rent_inr) !== undefined) ov.monthly_rent_inr = finiteNonNeg(r.monthly_rent_inr);
+    if (finitePos(r.avg_ticket_inr) !== undefined) ov.avg_ticket_inr = finitePos(r.avg_ticket_inr);
     const margin = finitePos(r.gross_margin_pct);
     if (margin !== undefined && margin <= 100) ov.gross_margin_pct = margin;
     const payback = finitePos(r.payback_months);
     if (payback !== undefined && payback <= 120) ov.payback_months = payback;
-    if (finiteNonNeg(r.owner_income_idr) !== undefined) ov.owner_income_idr = finiteNonNeg(r.owner_income_idr);
-    if (finiteNonNeg(r.staff_monthly_idr) !== undefined) ov.staff_monthly_idr = finiteNonNeg(r.staff_monthly_idr);
-    if (finiteNonNeg(r.other_monthly_costs_idr) !== undefined) ov.other_monthly_costs_idr = finiteNonNeg(r.other_monthly_costs_idr);
-    const capital = finitePos(r.initial_capital_idr);
-    if (capital !== undefined && capital >= 1e6 && capital <= 5e10) ov.initial_capital_idr = capital;
+    if (finiteNonNeg(r.owner_income_inr) !== undefined) ov.owner_income_inr = finiteNonNeg(r.owner_income_inr);
+    if (finiteNonNeg(r.staff_monthly_inr) !== undefined) ov.staff_monthly_inr = finiteNonNeg(r.staff_monthly_inr);
+    if (finiteNonNeg(r.other_monthly_costs_inr) !== undefined) ov.other_monthly_costs_inr = finiteNonNeg(r.other_monthly_costs_inr);
+    const capital = finitePos(r.initial_capital_inr);
+    if (capital !== undefined && capital >= 1e6 && capital <= 5e10) ov.initial_capital_inr = capital;
     if (Object.keys(ov).length > 0) payload.ov = ov;
   }
 
@@ -195,9 +195,9 @@ export function decodeSharePayload(token: string | null | undefined): ShareSpotP
   if (obj.alloc && typeof obj.alloc === "object") {
     const r = obj.alloc as Record<string, unknown>;
     const alloc: CapitalAllocationOverrides = {};
-    if (finiteNonNeg(r.lease_deposit_idr) !== undefined) alloc.lease_deposit_idr = finiteNonNeg(r.lease_deposit_idr);
-    if (finiteNonNeg(r.equipment_fitout_idr) !== undefined) alloc.equipment_fitout_idr = finiteNonNeg(r.equipment_fitout_idr);
-    if (finiteNonNeg(r.initial_stock_idr) !== undefined) alloc.initial_stock_idr = finiteNonNeg(r.initial_stock_idr);
+    if (finiteNonNeg(r.lease_deposit_inr) !== undefined) alloc.lease_deposit_inr = finiteNonNeg(r.lease_deposit_inr);
+    if (finiteNonNeg(r.equipment_fitout_inr) !== undefined) alloc.equipment_fitout_inr = finiteNonNeg(r.equipment_fitout_inr);
+    if (finiteNonNeg(r.initial_stock_inr) !== undefined) alloc.initial_stock_inr = finiteNonNeg(r.initial_stock_inr);
     if (Object.keys(alloc).length > 0) payload.alloc = alloc;
   }
 
@@ -225,11 +225,7 @@ export function buildWhatsAppShareUrl(
   locale: Locale = "en",
 ): string {
   const message =
-    locale === "id"
-      ? `Cek peluang usaha di Citylyst: ${meta.businessName} di ${meta.areaName}, ${meta.cityLabel} ` +
-        `(target balik modal ~${meta.customersPerDay} pelanggan/hari).` +
-        `${meta.verdictLabel ? `\nStatus cek lapangan: ${meta.verdictLabel}` : ""}\n${shareUrl}`
-      : `Check this business spot on Citylyst: ${meta.businessName} in ${meta.areaName}, ${meta.cityLabel} ` +
+    `Check this business spot on LaunchGrid: ${meta.businessName} in ${meta.areaName}, ${meta.cityLabel} ` +
         `(break-even target ~${meta.customersPerDay} customers/day).` +
         `${meta.verdictLabel ? `\nField check status: ${meta.verdictLabel}` : ""}\n${shareUrl}`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;

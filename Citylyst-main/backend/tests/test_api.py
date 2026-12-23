@@ -1,4 +1,4 @@
-"""API smoke tests against the built Surabaya artefacts. Skipped until the pipeline has been run.
+"""API smoke tests against the built Chennai artefacts. Skipped until the pipeline has been run.
 
 The full contract check against the frontend's Zod schemas is backend/scripts/validate_contract.mjs.
 """
@@ -13,7 +13,7 @@ from app.main import app
 from app.store import get_regions
 
 pytestmark = pytest.mark.skipif(
-    "surabaya" not in get_regions(), reason="run `citylyst-pipeline run --region surabaya --steps all` first"
+    "chennai" not in get_regions(), reason="run `launchgrid-pipeline run --region chennai --steps all` first"
 )
 PROFILE = {"skills": [], "time": "full_time", "risk": "medium"}
 
@@ -37,7 +37,7 @@ def _stream(client: TestClient, body: dict) -> list[tuple[str, dict]]:
 
 
 def test_city_and_types(client):
-    city = client.get("/cities/surabaya").json()
+    city = client.get("/cities/chennai").json()
     assert city["cell_count"] > 1000 and city["population"] > 2_000_000
     assert "citations" not in city
     types = client.get("/business-types").json()
@@ -45,7 +45,7 @@ def test_city_and_types(client):
 
 
 def test_cells_have_scores_in_range(client):
-    layer = client.get("/cities/surabaya/cells", params={"business": "laundry"}).json()
+    layer = client.get("/cities/chennai/cells", params={"business": "laundry"}).json()
     feas = [c["feasibility"] for c in layer["cells"]]
     assert min(feas) >= 0 and max(feas) <= 100
     eligible = sum(c["eligible"] for c in layer["cells"]) / len(layer["cells"])
@@ -54,17 +54,17 @@ def test_cells_have_scores_in_range(client):
 
 def test_unknown_city_and_business(client):
     assert client.get("/cities/atlantis").status_code == 404
-    assert client.get("/cities/surabaya/cells", params={"business": "spaceport"}).status_code == 404
+    assert client.get("/cities/chennai/cells", params={"business": "spaceport"}).status_code == 404
 
 
 def test_dossier_round_trip(client):
     cell = next(
         c
-        for c in client.get("/cities/surabaya/cells", params={"business": "pharmacy"}).json()["cells"]
+        for c in client.get("/cities/chennai/cells", params={"business": "pharmacy"}).json()["cells"]
         if c["eligible"]
     )
-    body = {"h3_index": cell["h3_index"], "business_id": "pharmacy", "budget_idr": 100_000_000, "profile": PROFILE}
-    item = client.post("/cities/surabaya/dossier", json=body).json()
+    body = {"h3_index": cell["h3_index"], "business_id": "pharmacy", "budget_inr": 100_000_000, "profile": PROFILE}
+    item = client.post("/cities/chennai/dossier", json=body).json()
     assert item["scores"]["expected_count"] == cell["expected_count"]
     assert item["user_fit"]["level"] != "good_fit"  # a pharmacist in charge is always required
     assert item["comparable_areas"]["peer_count"] == 12
@@ -74,19 +74,19 @@ def test_dossier_round_trip(client):
 @pytest.mark.parametrize(
     "body",
     [
-        {"mode": "recommend", "city": "surabaya", "budget_idr": 50_000_000, "profile": PROFILE},
+        {"mode": "recommend", "city": "chennai", "budget_inr": 50_000_000, "profile": PROFILE},
         {
             "mode": "find_location",
-            "city": "surabaya",
-            "budget_idr": 50_000_000,
+            "city": "chennai",
+            "budget_inr": 50_000_000,
             "business_id": "laundry",
             "profile": PROFILE,
         },
         {
             "mode": "inspect_point",
-            "city": "surabaya",
-            "budget_idr": 50_000_000,
-            "point": [112.7965, -7.29],
+            "city": "chennai",
+            "budget_inr": 1_000_000,
+            "point": [80.2496, 13.0418],
             "profile": PROFILE,
         },
     ],
@@ -102,11 +102,11 @@ def test_agent_modes_end_with_a_result(client, body):
 
 
 def test_budget_too_small_explains_why(client):
-    events = _stream(client, {"mode": "recommend", "city": "surabaya", "budget_idr": 1_000_000, "profile": PROFILE})
+    events = _stream(client, {"mode": "recommend", "city": "chennai", "budget_inr": 1_000_000, "profile": PROFILE})
     result = events[-1][1]
     assert result["recommendations"] == [] and result["empty"]["suggestions"]
-    # The app turns this into a "Try with IDR …" button: the cheapest entry point, above the budget given.
-    assert result["empty"]["retry_budget_idr"] > 1_000_000
+    # The app turns this into a "Try with INR …" button: the cheapest entry point, above the budget given.
+    assert result["empty"]["retry_budget_inr"] > 1_000_000
 
 
 # ---------------------------------------------------------------- consistency between tools (review A–D)
@@ -158,7 +158,7 @@ def test_peer_spread_matches_the_listed_peers(region_id):
 def test_risk_tolerance_picks_the_ranking_basis(client, mode, risk, basis):
     """Low risk ranks on the lower quartile of similar areas and drops low-confidence cells; no stated
     tolerance keeps the standard mean gap."""
-    body = {"mode": mode, "city": "surabaya", "budget_idr": 50_000_000, "profile": {**PROFILE, "risk": risk}}
+    body = {"mode": mode, "city": "chennai", "budget_inr": 50_000_000, "profile": {**PROFILE, "risk": risk}}
     if mode == "find_location":
         body["business_id"] = "laundry"
     result = _stream(client, body)[-1][1]
@@ -199,7 +199,7 @@ def test_anchor_counts_match_between_factors_and_tools(region_id):
         "hotel": "hotel",
         "clinics": "clinic",
         "clinic": "clinic",
-        "puskesmas": "puskesmas",
+        "health_centre": "health_centre",
     }
     checked = 0
     for frame in region.scores.values():
@@ -218,19 +218,19 @@ def test_methodology_names_its_own_region(region_id):
     region = get_regions()[region_id]
     note = json.dumps(region.methodology)
     assert region.city["name"] in note
-    if region_id != "surabaya":
-        assert "Surabaya pilot" not in note
+    if region_id != "chennai":
+        assert "Chennai pilot" not in note
 
 
-def test_readiness_flags_lumajang_and_passes_surabaya(client):
+def test_readiness_flags_hyderabad_and_passes_chennai(client):
     regions = get_regions()
-    assert regions["surabaya"].readiness["status"] == "ready"
-    if "lumajang" in regions:
-        lumajang = regions["lumajang"]
-        assert lumajang.readiness["status"] == "limited_data" and lumajang.readiness["reasons"]
-        assert client.get("/cities/lumajang").json()["readiness"]["status"] == "limited_data"
+    assert regions["chennai"].readiness["status"] == "ready"
+    if "hyderabad" in regions:
+        hyderabad = regions["hyderabad"]
+        assert hyderabad.readiness["status"] == "limited_data" and hyderabad.readiness["reasons"]
+        assert client.get("/cities/hyderabad").json()["readiness"]["status"] == "limited_data"
         events = _stream(
-            client, {"mode": "recommend", "city": "lumajang", "budget_idr": 50_000_000, "profile": PROFILE}
+            client, {"mode": "recommend", "city": "hyderabad", "budget_inr": 50_000_000, "profile": PROFILE}
         )
         result = events[-1][1]
         if result.get("synthesis"):
@@ -254,21 +254,21 @@ def test_zero_population_cell_has_no_resident_share():
 
 
 def test_map_anchors_are_contract_types_only(client):
-    anchors = client.get("/cities/surabaya/anchors").json()
+    anchors = client.get("/cities/chennai/anchors").json()
     assert anchors and {a["type"] for a in anchors} <= {"campus", "station", "hospital", "market", "mall", "office"}
-    region = get_regions()["surabaya"]
+    region = get_regions()["chennai"]
     assert len(region.anchors) > len(anchors)  # the agent sees every anchor, the map only the largest
 
 
 def test_compare_and_nearest_competitors(client):
-    cells = client.get("/cities/surabaya/cells", params={"business": "laundry"}).json()["cells"]
+    cells = client.get("/cities/chennai/cells", params={"business": "laundry"}).json()["cells"]
     a, b = cells[0]["h3_index"], cells[-1]["h3_index"]
     out = client.post(
-        "/cities/surabaya/compare", json={"business_id": "laundry", "h3_a": a, "h3_b": b, "budget_idr": 30_000_000}
+        "/cities/chennai/compare", json={"business_id": "laundry", "h3_a": a, "h3_b": b, "budget_inr": 30_000_000}
     ).json()
     assert out["a"]["h3_index"] == a and out["b"]["h3_index"] == b
     assert out["difference_b_minus_a"]["gap"] == pytest.approx(out["b"]["gap"] - out["a"]["gap"], abs=0.01)
-    region = get_regions()["surabaya"]
+    region = get_regions()["chennai"]
     busiest = region.scores["laundry"]["existing_count"].idxmax()
     nearest = engine.nearest_competitors(region, "laundry", busiest, 500)
     assert nearest and nearest == sorted(nearest, key=lambda r: r["distance_m"])

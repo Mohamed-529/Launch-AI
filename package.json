@@ -1,0 +1,15 @@
+{
+  "name": "launchgrid-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "Citylyst-main/frontend"
+  ],
+  "scripts": {
+    "dev": "npm --prefix Citylyst-main/frontend run dev",
+    "build": "npm --prefix Citylyst-main/frontend run build",
+    "start": "npm --prefix Citylyst-main/frontend run start",
+    "lint": "NODE_PATH=\"$(node -e \"console.log(require('path').dirname(require.resolve('./Citylyst-main/frontend/node_modules/eslint-config-next/package.json')) + '/..')\")\" npm --prefix Citylyst-main/frontend run lint",
+    "test": "npm --prefix Citylyst-main/frontend run test"
+  }
+}

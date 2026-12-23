@@ -1,7 +1,6 @@
 /**
- * Citylyst domain contract shared by the frontend and the FastAPI backend.
- * Mirrors docs/frontend-plan.md §6. Runtime validation lives in
- * `src/lib/api/schemas.ts`; keep the two files in lockstep.
+ * LaunchGrid domain contract shared by the frontend and the FastAPI backend.
+ * Runtime validation lives in `src/lib/api/schemas.ts`; keep the two files in lockstep.
  */
 
 export type AppMode = "recommend" | "inspect_point" | "find_location" | "service_desert";
@@ -12,7 +11,7 @@ export type ConfidenceLevel = "high" | "medium" | "low";
 export type PermitRiskLevel = "low" | "medium_low" | "medium_high" | "high";
 export type ZoningStatus = "allowed" | "restricted" | "not_available";
 export type DataMode = "mock" | "live";
-export type Locale = "en" | "id";
+export type Locale = "en";
 
 /** `[lng, lat]`, GeoJSON order. */
 export type LngLat = [number, number];
@@ -63,7 +62,7 @@ export interface AgentStepEvent {
   index: number;
   tool: AgentToolName;
   status: "running" | "done" | "error";
-  /** Human-readable log line, e.g. `get_city_profile(Surabaya)` */
+  /** Human-readable log line, e.g. `get_city_profile(Chennai)` */
   label: string;
   /** e.g. "12 peer areas avg 5.1 vs 1 actual" */
   summary?: string;
@@ -125,8 +124,8 @@ export interface RecommendationItem {
   business_id: string;
   business_name: string;
   area_name: string;
-  /** District (kecamatan) the spot sits in, when the data names it. */
-  kecamatan?: string | null;
+  /** Municipal zone / district the spot sits in, when the data names it. */
+  zone?: string | null;
   h3_index: string;
   centroid: LngLat;
   catchment_radius_m: number;
@@ -135,15 +134,15 @@ export interface RecommendationItem {
     /** The demand score: how many of the city's areas this one beats, 0–100. */
     feasibility: number;
     feasibility_percentile: number;
-    /** Wajar(h, b) */
+    /** Expected(h, b) */
     expected_count: number;
-    /** Ada(h, b) */
+    /** Existing(h, b) */
     existing_count: number;
-    /** Wajar − Ada */
+    /** Expected − Existing */
     gap: number;
     /**
      * Spread of the 12 similar areas whose mean is `expected_count`. Live mode
-     * only; absent in fixture mode and in artefacts built before it existed.
+     * only; absent in fixture mode and in artifacts built before it existed.
      */
     peer_spread?: PeerSpread;
     /** Opportunity index that orders city-wide idea lists. Absent in find-a-spot mode and older results. */
@@ -169,34 +168,35 @@ export interface RecommendationItem {
   };
   risks: string[];
   permit: {
-    /** KBLI 2025, the edition OSS has used since June 2026. */
-    kbli_code: string;
-    kbli_title: string;
-    /** The KBLI 2020 code, when it changed: many guides still quote it. */
-    kbli_2020_code?: string | null;
+    /** NIC 2008 5-digit sub-class code (MoSPI). */
+    nic_code: string;
+    nic_title: string;
+    /** NIC 2008 division/group code for cross-reference. */
+    nic_division?: string | null;
     risk_level: PermitRiskLevel;
     license_summary: string;
-    /** `tag` is the short name for the result card ("SPP-IRT"). */
+    /** `tag` is the short badge name for the result card (e.g. "FSSAI", "Drug Licence"). */
     special_requirements: { text: string; tag?: string | null; source_url?: string }[];
     zoning_status: ZoningStatus;
-    gistaru_url: string;
+    /** Municipal master-plan portal URL (CMDA, BDA, HMDA, or DDA). */
+    zoning_portal_url: string;
   };
   break_even_defaults: {
     catchment_population: number;
-    initial_capital_idr: number;
-    monthly_rent_idr: number;
-    /** Wages of paid staff besides the owner, at the city's minimum wage. Absent or 0 = the owner runs it alone. */
-    staff_monthly_idr?: number;
+    initial_capital_inr: number;
+    monthly_rent_inr: number;
+    /** Wages of paid staff besides the owner, at the state's minimum wage; 0 when owner runs it alone. */
+    staff_monthly_inr?: number;
     staff_count?: number;
     staff_role?: string | null;
     /** Utilities, supplies and the rest; never wages. */
-    other_monthly_costs_idr: number;
-    avg_ticket_idr: number;
+    other_monthly_costs_inr: number;
+    avg_ticket_inr: number;
     gross_margin_pct: number;
     payback_months: number;
     open_days_per_month: number;
     /** Owner's monthly income target, counted as a cost like rent. Absent or 0 = break-even only. */
-    owner_income_idr?: number;
+    owner_income_inr?: number;
     /** Per-field provenance: the literal "assumption" or a source name. */
     assumptions_meta: Record<string, "assumption" | string>;
   };
@@ -230,29 +230,29 @@ export interface UserProfile {
   /** Months to win the start-up capital back (6–48). Null = default 18. */
   payback_months?: number | null;
   /** Monthly income the person needs from the business, on top of its costs. */
-  income_target_idr?: number | null;
+  income_target_inr?: number | null;
   /** Monthly rent they stated; replaces the assumption at every spot (own premises win). */
-  monthly_rent_idr?: number | null;
+  monthly_rent_inr?: number | null;
 }
 
-/** "dekat kampus": a kind of place the spot must be near (within 1 km of one of the city's main ones). */
+/** "near campus": a kind of place the spot must be near (within 1 km of one of the city's main ones). */
 export type NearAnchorType = "campus" | "school" | "market" | "mall" | "office" | "station" | "hospital";
 
 export interface AgentRunRequest {
   mode: AppMode;
   city: string;
   query_text?: string;
-  budget_idr: number;
+  budget_inr: number;
   /** M1: optional home pin. */
   home?: LngLat;
-  /** More places to search around ("Gubeng atau Ngagel"), each with the same maximum distance. */
+  /** More places to search around ("Adyar or Velachery"), each with the same maximum distance. */
   also_near?: LngLat[];
   max_distance_km?: number;
   /** M1/M2: null means no such condition; leave it out to let the backend read it from query_text. */
   near_anchor_type?: NearAnchorType | null;
   /** M2: business to locate. */
   business_id?: string;
-  /** M1: business types the person asked for ("kuliner") or ruled out ("bukan laundry"). */
+  /** M1: business types the person asked for ("food") or ruled out ("not laundry"). */
   preferred_business_ids?: string[];
   excluded_business_ids?: string[];
   /** M3: the inspected point. */
@@ -261,7 +261,7 @@ export interface AgentRunRequest {
   locale?: Locale;
   /** Explicit data provenance passed to the backend LLM. */
   data_mode?: DataMode;
-  /** True only when triggered via the Mr. A demo preset button/link. */
+  /** True only when triggered via the Arjun demo preset button/link. */
   demo_preset?: boolean;
 }
 
@@ -278,8 +278,8 @@ export type IntentGoal =
 /** What one free-text sentence says (POST /agent/parse-intent). Empty fields were not in the text. */
 export interface IntentArea {
   name: string;
-  kind: "kecamatan" | "kelurahan" | "landmark";
-  kecamatan?: string | null;
+  kind: "zone" | "ward" | "landmark";
+  zone?: string | null;
   position: LngLat;
 }
 
@@ -287,19 +287,19 @@ export interface IntentResult {
   city_id: string | null;
   /** "default": the text named no supported city, so the current one is used. */
   city_source: "text" | "default";
-  /** The other cities the text offers as an alternative ("di Malang atau Surabaya"). */
+  /** The other cities the text offers as an alternative ("in Bengaluru or Chennai"). */
   other_city_ids?: string[];
-  /** A city the text names that has no data yet (e.g. "Jakarta"). */
+  /** A city the text names that has no data yet (e.g. "Pune"). */
   unsupported_city?: string | null;
   /** A business the text names that has no scores; `covered_by` is the scored type its shops count under. */
   unscored_business?: { term: string; business_type_id: string; covered_by?: string | null } | null;
-  /** The language the sentence is clearly written in, when it can be told. */
-  language?: "en" | "id" | null;
-  budget_idr?: number | null;
+  /** The language the sentence is written in. */
+  language?: "en" | null;
+  budget_inr?: number | null;
   budget_range?: number[] | null;
-  rent_idr?: number | null;
+  rent_inr?: number | null;
   area?: IntentArea | null;
-  /** "Gubeng atau Ngagel": every area after the first. */
+  /** "Adyar or Velachery": every area after the first. */
   other_areas?: IntentArea[];
   max_distance_km?: number | null;
   near_anchor_type?: NearAnchorType | null;
@@ -358,7 +358,7 @@ export interface AgentRunResult {
     suggestions: string[];
     code?: "mock_gate";
     /** Set when the budget alone left nothing: the cheapest entry point, offered as a one-click rerun. */
-    retry_budget_idr?: number;
+    retry_budget_inr?: number;
     /** The businesses that need the least capital, when the budget covers none. */
     closest_options?: BusinessCapital[];
   };
@@ -369,7 +369,7 @@ export interface AgentRunResult {
 export interface BusinessCapital {
   business_id: string;
   business_name: string;
-  capital_min_idr: number;
+  capital_min_inr: number;
 }
 
 export type AgentStreamEvent =
@@ -401,11 +401,11 @@ export interface BusinessType {
   id: string;
   name: string;
   short_name: string;
-  kbli_code: string;
+  nic_code: string;
   competition_pattern: CompetitionPattern;
   catchment_radius_m: number;
-  capital_min_idr: number;
-  capital_max_idr: number;
+  capital_min_inr: number;
+  capital_max_inr: number;
   segment_label: string;
 }
 
@@ -435,18 +435,18 @@ export interface CityProfile {
   h3_resolution: number;
   data_layers: string[];
   area_names: { name: string; position: LngLat }[];
-  /** Live mode: districts with the most open business room, busiest first (drives example prompts). */
+  /** Live mode: zones with the most open business room, busiest first (drives example prompts). */
   featured_areas?: FeaturedArea[];
   /** Live mode: whether the pipeline judged this city's data good enough for recommendations. */
   readiness?: CityReadiness;
 }
 
 export interface FeaturedArea {
-  /** Kecamatan name. */
+  /** Zone name. */
   name: string;
-  /** Its kelurahan with the most open room. */
-  kelurahan?: string | null;
-  /** Gap-weighted centre of the district's open spots. */
+  /** Its ward or locality with the most open room. */
+  ward?: string | null;
+  /** Gap-weighted centre of the zone's open spots. */
   position: LngLat;
   open_spots: number;
   business_types: number;
@@ -579,7 +579,7 @@ export interface SpotFieldContext {
 export interface FieldFindings {
   extra_unmapped_competitors: number;
   closed_competitor_ids: string[];
-  actual_monthly_rent_idr: number | null;
+  actual_monthly_rent_inr: number | null;
   zoning_check: ZoningCheck;
   checked_items: string[];
   notes: string;
@@ -590,31 +590,31 @@ export interface FieldFindings {
  * shape, so a change made in one place reaches all of them.
  */
 export interface BreakEvenOverrides {
-  initial_capital_idr?: number | null;
-  monthly_rent_idr?: number | null;
-  staff_monthly_idr?: number | null;
-  other_monthly_costs_idr?: number | null;
-  avg_ticket_idr?: number | null;
+  initial_capital_inr?: number | null;
+  monthly_rent_inr?: number | null;
+  staff_monthly_inr?: number | null;
+  other_monthly_costs_inr?: number | null;
+  avg_ticket_inr?: number | null;
   gross_margin_pct?: number | null;
   payback_months?: number | null;
-  owner_income_idr?: number | null;
+  owner_income_inr?: number | null;
 }
 
 export interface CapitalAllocationOverrides {
-  lease_deposit_idr?: number;
-  equipment_fitout_idr?: number;
-  initial_stock_idr?: number;
+  lease_deposit_inr?: number;
+  equipment_fitout_inr?: number;
+  initial_stock_inr?: number;
 }
 
 export interface CalibrateRequest {
   h3_index: string;
   business_id: string;
-  budget_idr: number;
+  budget_inr: number;
   profile: UserProfile;
   home?: LngLat;
   findings: FieldFindings;
   break_even_overrides?: BreakEvenOverrides;
-  language?: "en" | "id";
+  language?: "en";
 }
 
 export interface CalibrationResult {
@@ -633,7 +633,7 @@ export interface CalibrationResult {
   adjusted_ranked_gap: number;
   adjusted_gap_median?: number | null;
   adjusted_gap_q25?: number | null;
-  effective_rent_idr: number;
+  effective_rent_inr: number;
   raw_customers_per_day: number;
   adjusted_customers_per_day: number;
   raw_opportunity_score?: number | null;
@@ -676,7 +676,7 @@ export interface AgentDiscussRequest {
   city: string;
   message: string;
   mode: AppMode;
-  budget_idr: number;
+  budget_inr: number;
   home?: LngLat;
   max_distance_km?: number;
   business_id?: string;
@@ -747,7 +747,7 @@ export interface BlueprintSnapshot {
   calibration?: CalibrationResult | null;
   discussionTakeaways: { question: string; answer: string; origin?: "template" | "llm" }[];
   /** Business-plan document state (absent on blueprints saved before the plan existed). */
-  budgetIdr?: number;
+  budgetInr?: number;
   profile?: UserProfile;
   home?: LngLat | null;
   plan?: BusinessPlan | null;
@@ -763,9 +763,9 @@ export type PlanScenarioId = "conservative" | "base" | "optimistic";
 export interface BusinessPlanScenario {
   id: PlanScenarioId;
   customers_per_day: number;
-  monthly_revenue_idr: number;
-  monthly_gross_profit_idr: number;
-  monthly_operating_profit_idr: number;
+  monthly_revenue_inr: number;
+  monthly_gross_profit_inr: number;
+  monthly_operating_profit_inr: number;
   payback_months: number | null;
   share_of_residents_pct: number | null;
 }
@@ -777,35 +777,35 @@ export interface BusinessPlan {
   business_id: string;
   business_name: string;
   area_name: string;
-  kecamatan?: string | null;
+  zone?: string | null;
   city: string;
   h3_index: string;
   opportunity_score: number;
   capital: {
-    total_idr: number;
-    budget_idr: number;
-    budget_left_idr: number;
-    type_range_idr: number[];
-    lines: { id: CapitalLineId; idr: number }[];
+    total_inr: number;
+    budget_inr: number;
+    budget_left_inr: number;
+    type_range_inr: number[];
+    lines: { id: CapitalLineId; inr: number }[];
   };
   monthly_costs: {
-    rent_idr: number;
-    staff_idr?: number;
+    rent_inr: number;
+    staff_inr?: number;
     staff_count?: number;
     staff_role?: string | null;
-    other_idr: number;
-    owner_income_idr: number;
-    total_idr: number;
+    other_inr: number;
+    owner_income_inr: number;
+    total_inr: number;
   };
   unit_economics: {
-    avg_ticket_idr: number;
+    avg_ticket_inr: number;
     gross_margin_pct: number;
-    profit_per_customer_idr: number;
+    profit_per_customer_inr: number;
     open_days_per_month: number;
   };
   break_even: {
     operating_customers_per_day: number | null;
-    operating_revenue_idr: number | null;
+    operating_revenue_inr: number | null;
     payback_customers_per_day: number;
     payback_months_target: number;
   };
@@ -821,7 +821,7 @@ export interface BusinessPlan {
     peer_count: number;
     nearest_competitors: { name: string; distance_m: number }[];
   };
-  permit: { kbli_code: string; risk_level: string };
+  permit: { nic_code: string; risk_level: string };
   risks: string[];
   assumptions_meta: Record<string, string>;
 }
@@ -859,7 +859,7 @@ export interface ReviseDocumentRequest {
   city: string;
   h3_index: string;
   business_id: string;
-  budget_idr: number;
+  budget_inr: number;
   profile: UserProfile;
   home?: LngLat;
   overrides: Record<string, number>;
@@ -916,7 +916,7 @@ export interface CityBenchmarkRow {
 }
 
 export interface CompareCitiesResponse {
-  budget_idr: number;
+  budget_inr: number;
   business_id?: string | null;
   ranking_basis: RankingBasis;
   cities: CityBenchmarkRow[];

@@ -1,4 +1,4 @@
-"""S17 (Phase 2): spatial block cross-validation with a nested model choice, and Moran's I on residuals.
+"""S17 (Phase 2): spatial block cross-validation with a nested model choice, and Moran's I on resitwols.
 
 The random holdout in S15 hides POIs anywhere, so a hidden laundry usually keeps visible neighbours and
 the model is also chosen on that same holdout. This step is the stricter test (backend-plan §8.2):
@@ -13,7 +13,7 @@ the model is also chosen on that same holdout. This step is the stricter test (b
   * Out-of-fold scores are pooled into one recall curve per business type, then averaged across types
     (macro), against the population-only and random baselines.
   * Moran's I (H3 ring-1 neighbours, row-standardised, 999 permutations) on the per-cell counts and on the
-    final GLM residuals: clustered residuals mean a spatial driver is still missing.
+    final GLM resitwols: clustered resitwols mean a spatial driver is still missing.
 
 Writes interim/<region>/spatial_cv.json; S18 export copies it into methodology.json as `spatial_cv`.
 """
@@ -189,7 +189,7 @@ def run(region: Region) -> None:
                 pooled[m] += curves[m]
             counted += 1
 
-        # Moran's I on the per-cell counts and on the residuals of the production GLM (all trainable cells).
+        # Moran's I on the per-cell counts and on the resitwols of the production GLM (all trainable cells).
         tr = np.flatnonzero(trainable)
         mu, sd = x.iloc[tr].mean(), x.iloc[tr].std().replace(0, 1.0)
         z_all = ((x - mu) / sd).to_numpy()
@@ -211,15 +211,15 @@ def run(region: Region) -> None:
                 "population_recall_at_25": round(100 * curves["population"][HEAD], 1),
                 "count_morans_i": count_i,
                 "count_morans_p": count_p,
-                "residual_morans_i": resid_i,
-                "residual_morans_p": resid_p,
+                "resitwol_morans_i": resid_i,
+                "resitwol_morans_p": resid_p,
             }
         )
         print(
             f"  {bid:12s} ring {k}: recall@{HEADLINE_K}% model {rows[-1]['model_recall_at_25']:4.1f} "
             f"(glm {rows[-1]['glm_recall_at_25']:4.1f}, knn {rows[-1]['knn_recall_at_25']:4.1f}) "
             f"activity {rows[-1]['activity_recall_at_25']:4.1f} population {rows[-1]['population_recall_at_25']:4.1f}"
-            f" · Moran's I counts {count_i} residuals {resid_i} (p {resid_p})"
+            f" · Moran's I counts {count_i} resitwols {resid_i} (p {resid_p})"
         )
 
     curve = {m: pooled[m] / max(counted, 1) for m in pooled}
@@ -237,7 +237,7 @@ def run(region: Region) -> None:
         "series": [
             {
                 "key": "model",
-                "label": "Citylyst Feasibility",
+                "label": "LaunchGrid Feasibility",
                 "recall_pct": [round(100 * v, 1) for v in curve["model"]],
             },
             {
@@ -265,7 +265,7 @@ def run(region: Region) -> None:
             f"Measured on {region.name}. Out-of-fold scores pooled per business type, then averaged across "
             f"{counted} types. Whole areas are hidden at once, so this is stricter than the random holdout: it asks "
             "whether the model finds businesses in a part of the city it has never seen. Moran's I near 0 on the "
-            "residuals means no spatial pattern is left unexplained; positive and significant (p < 0.05) means a "
+            "resitwols means no spatial pattern is left unexplained; positive and significant (p < 0.05) means a "
             "spatial driver is still missing. Feasibility only; the Gap is not validated."
         ),
     }

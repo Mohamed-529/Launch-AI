@@ -49,7 +49,7 @@ ANCHOR_TAGS = {
 
 
 def _multipolygons(con: duckdb.DuckDBPyConnection, src: str, conds: str, key_cols: str) -> pd.DataFrame:
-    """Anchors mapped as multipolygon relations (large campuses such as Universitas Brawijaya, big hospitals,
+    """Anchors mapped as multipolygon relations (large campuses such as IIT Madras, big hospitals,
     industrial estates): outer member ways are merged and polygonised, then measured on the ellipsoid."""
     rel_filter = f"kind = 'relation' AND tags['type'] = 'multipolygon' AND ({conds})"
     tags = con.execute(f"SELECT id, tags['name'] AS name, {key_cols} FROM {src} WHERE {rel_filter}").df()

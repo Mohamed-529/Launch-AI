@@ -1,0 +1,32 @@
+# National Capital Territory of Delhi. Buffer reaches into NCR hubs (Gurugram, Noida, Faridabad, Ghaziabad).
+id: delhi
+name: Delhi
+state: NCT of Delhi
+census_code: "07090"
+zoning_authority: DDA
+zoning_portal_url: https://dda.gov.in/
+core:
+  - { census_code: "07090", boundary_name: "NCT of Delhi" }
+buffer_km: 2
+buffer_neighbours:
+  - { census_code: "06086", boundary_name: "Gurugram" }
+  - { census_code: "09141", boundary_name: "Gautam Buddha Nagar (Noida)" }
+  - { census_code: "06088", boundary_name: "Faridabad" }
+  - { census_code: "09140", boundary_name: "Ghaziabad" }
+h3_resolution: 9
+built_up_mask:
+  min_buildings: 3
+  min_population: 20
+map:
+  center: [77.2090, 28.6139]
+  zoom: 11.2
+labor:
+  minimum_wage_inr: 21917
+  year: 2026
+  source: Government of NCT of Delhi Labour Department (Minimum Wages Notification)
+  url: https://labour.delhi.gov.in/
+population:
+  total: 21450000
+  year: 2025
+  source: Census of India / MoHFW Population Projections (NCT of Delhi)
+  url: https://censusindia.gov.in/

@@ -21,7 +21,7 @@ from app.schemas import (
 from app.store import get_regions
 
 pytestmark = pytest.mark.skipif(
-    "surabaya" not in get_regions(), reason="run `citylyst-pipeline run --region surabaya --steps all` first"
+    "chennai" not in get_regions(), reason="run `launchgrid-pipeline run --region chennai --steps all` first"
 )
 
 PROFILE = {"skills": [], "time": "full_time", "risk": "medium"}
@@ -39,7 +39,7 @@ def fast_pacing(monkeypatch):
 
 @pytest.fixture(scope="module")
 def sample_spot():
-    region = get_regions()["surabaya"]
+    region = get_regions()["chennai"]
     cells = engine.top_cells(region, "laundry", limit=2, min_sep_km=1.2, basis="median")
     assert len(cells) >= 2
     items = [
@@ -67,11 +67,11 @@ def test_field_context_returns_competitors_anchors_and_checklist(client, sample_
     _, items = sample_spot
     top = items[0]
     res = client.post(
-        "/cities/surabaya/field-context",
+        "/cities/chennai/field-context",
         json={
             "h3_index": top["h3_index"],
             "business_id": top["business_id"],
-            "budget_idr": 50_000_000,
+            "budget_inr": 50_000_000,
             "profile": PROFILE,
         },
     )
@@ -80,7 +80,7 @@ def test_field_context_returns_competitors_anchors_and_checklist(client, sample_
     assert data["h3_index"] == top["h3_index"]
     assert data["area_name"] == top["area_name"]
     assert any(item["id"] == "count-unmapped-rivals" for item in data["checklist"])
-    assert any(item["id"] == "verify-gistaru-zoning" and item["action_url"] for item in data["checklist"])
+    assert any(item["id"] == "verify-zoning_portal-zoning" and item["action_url"] for item in data["checklist"])
 
 
 def test_calibration_math_recomputes_gap_rent_and_verdict(client, sample_spot):
@@ -89,13 +89,13 @@ def test_calibration_math_recomputes_gap_rent_and_verdict(client, sample_spot):
     base_payload = {
         "h3_index": top["h3_index"],
         "business_id": top["business_id"],
-        "budget_idr": 50_000_000,
+        "budget_inr": 50_000_000,
         "profile": PROFILE,
     }
 
     # 1. Zoning confirmed allowed, 0 extra rivals -> should be GO or CAUTION (never reconsider if gap > 0)
     ok_res = client.post(
-        "/cities/surabaya/calibrate",
+        "/cities/chennai/calibrate",
         json={**base_payload, "findings": {"extra_unmapped_competitors": 0, "zoning_check": "allowed"}},
     ).json()
     assert ok_res["adjusted_existing"] == top["scores"]["existing_count"]
@@ -105,12 +105,12 @@ def test_calibration_math_recomputes_gap_rent_and_verdict(client, sample_spot):
 
     # 2. Many unmapped rivals -> gap turns negative -> RECONSIDER
     crowded = client.post(
-        "/cities/surabaya/calibrate",
+        "/cities/chennai/calibrate",
         json={
             **base_payload,
             "findings": {
                 "extra_unmapped_competitors": 15,
-                "actual_monthly_rent_idr": 6_000_000,
+                "actual_monthly_rent_inr": 6_000_000,
                 "zoning_check": "allowed",
             },
         },
@@ -122,7 +122,7 @@ def test_calibration_math_recomputes_gap_rent_and_verdict(client, sample_spot):
 
     # 3. Restricted zoning always forces RECONSIDER
     restricted = client.post(
-        "/cities/surabaya/calibrate",
+        "/cities/chennai/calibrate",
         json={**base_payload, "findings": {"extra_unmapped_competitors": 0, "zoning_check": "restricted"}},
     ).json()
     assert restricted["verdict"] == "reconsider"
@@ -134,11 +134,11 @@ def test_calibration_closed_competitors_expand_gap(client, sample_spot):
     frame = region.scores["laundry"]
     cell = frame[frame["existing_count"] >= 2].index[0]
     res = client.post(
-        "/cities/surabaya/calibrate",
+        "/cities/chennai/calibrate",
         json={
             "h3_index": cell,
             "business_id": "laundry",
-            "budget_idr": 50_000_000,
+            "budget_inr": 50_000_000,
             "profile": PROFILE,
             "findings": {
                 "closed_competitor_ids": ["p1", "p2"],
@@ -166,10 +166,10 @@ def _discuss_body(items, message: str, selected_idx: int | None = 0) -> dict:
         for it in items
     ]
     body = {
-        "city": "surabaya",
+        "city": "chennai",
         "message": message,
         "mode": "recommend",
-        "budget_idr": 50_000_000,
+        "budget_inr": 50_000_000,
         "profile": PROFILE,
         "recommendations": recs,
     }
@@ -183,9 +183,9 @@ def _discuss_body(items, message: str, selected_idx: int | None = 0) -> dict:
     return body
 
 
-def test_discuss_area_lookup_emits_fly_to_and_indonesian_reply(client, sample_spot):
+def test_discuss_area_lookup_emits_fly_to_and_english_reply(client, sample_spot):
     _, items = sample_spot
-    events = _stream_discuss(client, _discuss_body(items, "Kenapa daerah Rungkut nggak masuk top 5?"))
+    events = _stream_discuss(client, _discuss_body(items, "Why is Anna Nagar not in the top 5?"))
     tools_run = [d["tool"] for k, d in events if k == "step" and d["status"] == "done"]
     assert "inspect_area_by_name" in tools_run
     done_step = next(
@@ -196,7 +196,7 @@ def test_discuss_area_lookup_emits_fly_to_and_indonesian_reply(client, sample_sp
     assert events[-1][0] == "message"
     assert msg["origin"] == "template"
     assert msg["flagged_numbers"] == []
-    assert "Rungkut" in msg["text"] or "kelayakan" in msg["text"].lower()
+    assert "Anna Nagar" in msg["text"] or "feasibility" in msg["text"].lower()
 
 
 def test_discuss_alternatives_at_cell(client, sample_spot):
@@ -210,10 +210,10 @@ def test_discuss_alternatives_at_cell(client, sample_spot):
 
 def test_discuss_what_if_stress_test(client, sample_spot):
     _, items = sample_spot
-    events = _stream_discuss(client, _discuss_body(items, "Stress-test: +3 unmapped rivals and rent Rp5M"))
+    events = _stream_discuss(client, _discuss_body(items, "Stress-test: +3 unmapped rivals and rent ₹50k"))
     step = next(d for k, d in events if k == "step" and d["status"] == "done" and d["tool"] == "simulate_what_if")
     assert step["raw_output"]["extra_unmapped_competitors"] == 3
-    assert step["raw_output"]["effective_rent_idr"] == 5_000_000
+    assert step["raw_output"]["effective_rent_inr"] == 50_000
     assert events[-1][0] == "message"
 
 
@@ -247,9 +247,9 @@ def test_discuss_llm_calls_tool_and_verifies_numbers(monkeypatch, sample_spot):
     region, items = sample_spot
     top = items[0]
     req = AgentDiscussRequest(
-        city="surabaya",
+        city="chennai",
         message="What other businesses fit this spot?",
-        budget_idr=50_000_000,
+        budget_inr=50_000_000,
         profile=UserProfile(**PROFILE),
         recommendations=[
             DiscussionRecommendationRef(
@@ -290,9 +290,9 @@ def test_the_chat_model_answers_until_its_daily_cap(monkeypatch, sample_spot):
     region, items = sample_spot
     top = items[0]
     req = AgentDiscussRequest(
-        city="surabaya",
+        city="chennai",
         message="Is this spot any good?",
-        budget_idr=50_000_000,
+        budget_inr=50_000_000,
         profile=UserProfile(**PROFILE),
         selected=DiscussionSelectedSpot(
             business_id=top["business_id"], h3_index=top["h3_index"], area_name=top["area_name"]
@@ -320,9 +320,9 @@ def test_discuss_llm_hallucinated_numbers_fall_back_to_template(monkeypatch, sam
     region, items = sample_spot
     top = items[0]
     req = AgentDiscussRequest(
-        city="surabaya",
-        message="What if rent is Rp5M?",
-        budget_idr=50_000_000,
+        city="chennai",
+        message="What if rent is ₹5M?",
+        budget_inr=50_000_000,
         profile=UserProfile(**PROFILE),
         selected=DiscussionSelectedSpot(
             business_id=top["business_id"], h3_index=top["h3_index"], area_name=top["area_name"]
@@ -330,8 +330,8 @@ def test_discuss_llm_hallucinated_numbers_fall_back_to_template(monkeypatch, sam
         data_mode="live",
     )
     bad = _FakeLLM(
-        lambda _m: "You will earn Rp987 juta and get 7777 daily visitors guaranteed!",
-        lambda _m: "Still guaranteed Rp888 juta and 6666 daily visitors!",
+        lambda _m: "You will earn ₹987 lakh and get 7777 daily visitors guaranteed!",
+        lambda _m: "Still guaranteed ₹888 lakh and 6666 daily visitors!",
     )
     monkeypatch.setattr(discuss, "get_llm", lambda: bad)
     events = asyncio.run(_collect(discuss.stream_discussion(region, req, client_key="test")))
@@ -343,11 +343,11 @@ def test_discuss_llm_hallucinated_numbers_fall_back_to_template(monkeypatch, sam
 
 def test_clean_discuss_markdown_preserves_bullets_and_bold():
     raw = (
-        "### Ringkasan\nDi **Keputih**, celahnya **+3.4** [S1].\n\n"
-        "* **Bakery**: ~23/hari [S1]\n• Cek RDTR [context]\n"
+        "### Summary\nIn **Adyar**, the gap is **+3.4** [S1].\n\n"
+        "* **Bakery**: ~23/day [S1]\n• Check CMDA Master Plan zoning [context]\n"
     )
     cleaned = discuss._clean_discuss_markdown(raw)
-    assert cleaned == "Ringkasan\nDi **Keputih**, celahnya **+3.4**.\n\n- **Bakery**: ~23/hari\n- Cek RDTR"
+    assert cleaned == "Summary\nIn **Adyar**, the gap is **+3.4**.\n\n- **Bakery**: ~23/day\n- Check CMDA Master Plan zoning"
 
 
 def test_anthropic_provider_supported_via_openai_compat():
@@ -365,7 +365,7 @@ def test_anthropic_provider_supported_via_openai_compat():
     assert "reasoning_effort" not in _provider(s, "anthropic", "claude-haiku-5-5", "").extra
 
 
-def test_discuss_mock_gate_and_mr_a_demo_prefix(monkeypatch, sample_spot):
+def test_discuss_mock_gate_and_arjun_demo_prefix(monkeypatch, sample_spot):
     from app.agent import prompts, verifier
 
     region, items = sample_spot
@@ -374,33 +374,33 @@ def test_discuss_mock_gate_and_mr_a_demo_prefix(monkeypatch, sample_spot):
 
     # Mock + not demo preset -> fail closed, no tool steps, no numbers
     blocked_req = AgentDiscussRequest(
-        city="surabaya",
-        message="What if rent is Rp3M?",
-        budget_idr=50_000_000,
+        city="chennai",
+        message="What if rent is ₹45k?",
+        budget_inr=1_000_000,
         profile=UserProfile(**PROFILE),
         selected=DiscussionSelectedSpot(business_id=top["business_id"], h3_index=top["h3_index"]),
         data_mode="mock",
         demo_preset=False,
-        locale="id",
+        locale="en",
     )
     blocked_events = asyncio.run(_collect(discuss.stream_discussion(region, blocked_req, client_key="test")))
     assert len(blocked_events) == 1 and blocked_events[0]["type"] == "message"
     assert verifier.extract(blocked_events[0]["data"]["text"]) == []
 
-    # Mock + Mr A demo preset -> opens with demo disclaimer in Indonesian
+    # Mock + Arjun demo preset -> opens with demo disclaimer in English
     demo_req = AgentDiscussRequest(
-        city="surabaya",
-        message="cek pesaing di sini",
-        budget_idr=50_000_000,
+        city="chennai",
+        message="check rivals here",
+        budget_inr=1_000_000,
         profile=UserProfile(**PROFILE),
         selected=DiscussionSelectedSpot(business_id=top["business_id"], h3_index=top["h3_index"]),
         data_mode="mock",
         demo_preset=True,
-        locale="id",
+        locale="en",
     )
     demo_events = asyncio.run(_collect(discuss.stream_discussion(region, demo_req, client_key="test")))
     assert demo_events[-1]["type"] == "message"
-    assert demo_events[-1]["data"]["text"].startswith("Ini contoh demo Mr A, bukan hasil terukur.")
+    assert demo_events[-1]["data"]["text"].startswith("This is the Arjun demo example, not measured live results.")
     assert prompts.has_demo_label_first_sentence(demo_events[-1]["data"]["text"])
 
 

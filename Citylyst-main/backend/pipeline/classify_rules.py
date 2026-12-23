@@ -166,7 +166,7 @@ class Classifier:
             if rule.name_match(text) and not excluded(business_id, rule):
                 return Classification(business_id, "name", is_chain=is_chain)
 
-        # 5. Generic-word substitutes (hotel, warnet, toko obat).
+        # 5. Generic-word substitutes (hotel, cyber cafe, chemist shop).
         for key, rule in self.substitutes.items():
             if rule.name_priority == "low" and rule.name_match(text):
                 return Classification(None, "substitute", substitute=key)

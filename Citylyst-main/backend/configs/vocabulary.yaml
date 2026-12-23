@@ -1,165 +1,155 @@
-# Citylyst controlled vocabulary — the single source of truth for every token used in
+# LaunchGrid controlled vocabulary — the single source of truth for every token used in
 # business_types.yaml, poi_mapping.yaml, the pipeline artefacts and the AI agent's tools.
 #
-# `citylyst-pipeline validate` rejects tokens that are not defined here. Labels are bilingual:
-# `label_id` (Bahasa Indonesia, for narration to users) and `label_en`. Ids never change meaning.
+# `launchgrid-pipeline validate` rejects tokens that are not defined here. Ids never change meaning.
 
 version: 1
 
 conventions:
   ids: lower snake_case English words; stable; an id is never reused for a different meaning
-  record_keys: "<scope>:<source_ref> for records derived from source data, e.g. campus:w194591959, surabaya:n1517895714"
-  region_id: lower-case region config id (surabaya, malang, lumajang)
+  record_keys: "<scope>:<source_ref> for records derived from source data, e.g. campus:w194591959, chennai:n1517895714"
+  region_id: lower-case region config id (chennai, bengaluru, hyderabad, delhi)
   cell_id: H3 resolution-9 index, field name `h3_index`
   coordinates: WGS84. Pairs are [lon, lat] (GeoJSON order) in fields named `position` or `centroid`; separate fields are `lat` and `lon`
-  money: integer Rupiah, field suffix `_idr`
+  money: integer Indian Rupees (INR), field suffix `_inr`
   distance: metres, suffix `_m` (user input `max_distance_km` is the one exception)
   area: square metres `_m2` or hectares `_ha`
   percent: 0–100, suffix `_pct`; a 0–1 fraction is named `_share`
   counts: integers, suffix `_count` or a plural noun (residents, buildings)
   dates: ISO 8601; data vintage in `as_of` (YYYY or YYYY-MM)
-  names: place and business names exactly as written locally; labels in `label_id` / `label_en`
+  names: place and business names in English as written locally; labels in `label_en`
 
 # ------------------------------------------------------------------------------------------- sectors
-# `sector` is how customers experience the business. `kbli_section` is the legal classification and can
-# differ: a bakery is `kuliner` for customers but KBLI 10710 sits in section C (manufacturing).
+# `sector` is how customers experience the business. `nic_sections` is the NIC 2008 legal classification.
 sectors:
-  kuliner: { label_id: Kuliner, label_en: Food & beverage, group: kuliner, kbli_sections: [I], kbli_divisions: ["56"] }
-  perdagangan: { label_id: Perdagangan (ritel & grosir), label_en: Retail & wholesale trade, group: dagang, kbli_sections: [G] }
-  jasa: { label_id: Jasa, label_en: Services, group: jasa, kbli_sections: [H, J, K, L, M, N, P, Q, S] }
-  akomodasi: { label_id: Akomodasi & penginapan, label_en: Accommodation, group: jasa, kbli_sections: [I], kbli_divisions: ["55"] }
-  rekreasi_pariwisata: { label_id: "Rekreasi, olahraga & pariwisata", label_en: "Recreation, sport & tourism", group: jasa, kbli_sections: [R, N], kbli_divisions: ["79", "93"] }
-  industri_pengolahan: { label_id: Industri pengolahan & kerajinan, label_en: Manufacturing & crafts, group: produksi, kbli_sections: [C] }
-  pertanian_perikanan: { label_id: "Pertanian, peternakan & perikanan", label_en: "Agriculture, livestock & fisheries", group: produksi, kbli_sections: [A] }
+  food_beverage: { label_en: Food & beverage, group: food_beverage, nic_sections: [I], nic_divisions: ["56"] }
+  retail_trade: { label_en: Retail & wholesale trade, group: trade, nic_sections: [G] }
+  services: { label_en: Services, group: services, nic_sections: [H, J, K, L, M, N, P, Q, S] }
+  accommodation: { label_en: Accommodation, group: services, nic_sections: [I], nic_divisions: ["55"] }
+  recreation_tourism: { label_en: "Recreation, sport & tourism", group: services, nic_sections: [R, N], nic_divisions: ["79", "93"] }
+  manufacturing: { label_en: Manufacturing & crafts, group: production, nic_sections: [C] }
+  agriculture: { label_en: "Agriculture, livestock & fisheries", group: production, nic_sections: [A] }
 
-# Coarse grouping for analysis (from the external-factor framework: kuliner, dagang/UMKM ritel, jasa).
-# "UMKM" is a size class, not a sector: every business type here is micro, small or medium.
 sector_groups:
-  kuliner: { label_id: Kuliner, label_en: Food & beverage }
-  dagang: { label_id: Dagang (UMKM ritel), label_en: Trade }
-  jasa: { label_id: Jasa, label_en: Services }
-  produksi: { label_id: Produksi, label_en: Production }
+  food_beverage: { label_en: Food & beverage }
+  trade: { label_en: Trade }
+  services: { label_en: Services }
+  production: { label_en: Production }
 
 # ------------------------------------------------------------------------------------ factor groups
 factor_groups:
-  permintaan: { label_id: Volume & tren permintaan, label_en: Demand volume & trend, external: true }
-  daya_beli: { label_id: Daya beli masyarakat, label_en: Purchasing power, external: true }
-  preferensi: { label_id: Preferensi pelanggan, label_en: Customer preferences, external: true }
-  aksesibilitas: { label_id: Keterjangkauan lokasi & prasarana, label_en: Accessibility & infrastructure, external: true }
-  kecocokan_pengusaha: { label_id: Kecocokan dengan pengusaha, label_en: Owner fit (internal), external: false }
+  demand: { label_en: Demand volume & trend, external: true }
+  purchasing_power: { label_en: Purchasing power, external: true }
+  preferences: { label_en: Customer preferences, external: true }
+  accessibility: { label_en: Accessibility & infrastructure, external: true }
+  owner_fit: { label_en: Owner fit (internal), external: false }
 
 # ------------------------------------------------------------------------------------------ drivers
-# Canonical demand drivers. `aliases` are the tokens already used in business_types.yaml; they resolve to
-# the canonical id. `feature` names the per-cell column the pipeline computes (null = not built yet).
-# status: available (data collected) · pending (needs a key, account or manual data) · unavailable.
 drivers:
-  # permintaan
-  residents: { label_id: Penduduk sekitar, label_en: Residents nearby, factor_group: permintaan, level: cell, unit: people, status: available, source: hrsl, feature: pop_total }
-  population_growth: { label_id: Pertumbuhan penduduk 2015–2025, label_en: Population growth 2015–2025, factor_group: permintaan, level: cell, unit: ratio, status: available, source: ghsl, feature: pop_growth_2015_2025 }
-  built_up_growth: { label_id: Pertumbuhan kawasan terbangun, label_en: Built-up growth, factor_group: permintaan, level: cell, unit: ratio, status: available, source: ghsl, feature: built_growth_2015_2025, aliases: [new_housing, building_growth] }
-  building_density: { label_id: Kepadatan bangunan, label_en: Building density, factor_group: permintaan, level: cell, unit: buildings, status: available, source: overture_buildings, feature: n_buildings }
-  small_dense_dwellings: { label_id: "Hunian kecil yang padat (kos, kampung)", label_en: Small dense dwellings, factor_group: permintaan, level: cell, unit: m2, status: available, source: overture_buildings, feature: footprint_median_m2 }
-  university_students: { label_id: Mahasiswa, label_en: University students, factor_group: permintaan, level: cell, unit: campus weight, status: available, source: osm+overture (PDDikti pending), feature: anchor_campus, aliases: [students_university, students_university_migrant, campus_visitors] }
-  school_students: { label_id: Siswa sekolah, label_en: School students, factor_group: permintaan, level: cell, unit: schools, status: available, source: osm+overture (Dapodik pending), feature: anchor_school, aliases: [students_school, age_6_18] }
-  office_workers: { label_id: Pekerja kantor, label_en: Office workers, factor_group: permintaan, level: cell, unit: offices, status: available, source: osm+overture, feature: anchor_office, aliases: [public_service_offices] }
-  factory_workers: { label_id: Pekerja pabrik, label_en: Factory workers, factor_group: permintaan, level: cell, unit: industrial cells, status: available, source: osm, feature: industrial_cell }
-  healthcare_visitors: { label_id: Pengunjung fasilitas kesehatan, label_en: Healthcare visitors, factor_group: permintaan, level: cell, unit: facilities, status: available, source: osm+overture, feature: anchor_hospital, aliases: [hospital_visitors, hospital_staff, clinics_nearby] }
-  tourism: { label_id: Wisatawan, label_en: Tourism, factor_group: permintaan, level: cell, unit: hotels and attractions, status: available, source: osm+overture, feature: anchor_hotel, aliases: [hotels] }
-  business_density: { label_id: Kepadatan usaha lain, label_en: Other business activity, factor_group: permintaan, level: cell, unit: businesses, status: available, source: overture+osm, feature: all_business_poi, aliases: [msme_density] }
-  farm_households: { label_id: Rumah tangga petani, label_en: Farm households, factor_group: permintaan, level: desa, unit: households, status: pending, source: bps_st2023, feature: null }
-  seasonal_demand: { label_id: "Permintaan musiman (mudik, liburan)", label_en: Seasonal demand, factor_group: permintaan, level: city, unit: qualitative, status: unavailable, source: null, feature: null, aliases: [seasonal_mudik] }
-  # daya beli
-  wealth_index: { label_id: Indeks kesejahteraan relatif, label_en: Relative wealth index, factor_group: daya_beli, level: cell, unit: index, status: available, source: rwi, feature: rwi, aliases: [low_mid_income] }
-  night_lights: { label_id: Cahaya malam, label_en: Night lights, factor_group: daya_beli, level: cell, unit: nW/cm²/sr, status: pending, source: viirs, feature: null }
-  large_dwellings: { label_id: Rumah berukuran besar, label_en: Large dwellings, factor_group: daya_beli, level: cell, unit: share, status: available, source: overture_buildings, feature: large_building_share }
-  car_ownership: { label_id: Kepemilikan mobil, label_en: Car ownership, factor_group: daya_beli, level: city, unit: "vehicles per 1,000 people", status: pending, source: bps, feature: null }
-  motorbike_ownership: { label_id: Kepemilikan motor, label_en: Motorbike ownership, factor_group: daya_beli, level: city, unit: "vehicles per 1,000 people", status: pending, source: bps, feature: null }
-  minimum_wage: { label_id: Upah minimum (UMK), label_en: Minimum wage, factor_group: daya_beli, level: city, unit: IDR per month, status: pending, source: sk_gubernur, feature: null }
-  # preferensi
-  youth_share: { label_id: Porsi penduduk usia 15–24, label_en: Share aged 15–24, factor_group: preferensi, level: cell, unit: share, status: available, source: hrsl, feature: pop_youth_15_24, note: the grid only has 15–24; wider bands are approximated by it, aliases: [age_15_35, age_18_30, age_18_35, age_18_40, age_15_40, age_10_30, age_15_30, age_20_35, age_20_40, age_21_45] }
-  working_age_share: { label_id: Porsi usia produktif, label_en: Working-age share, factor_group: preferensi, level: city, unit: share, status: available, source: cod_ps, feature: null, note: kab/kota level only, aliases: [age_25_55] }
-  elderly_share: { label_id: Porsi lansia 60+, label_en: Share aged 60+, factor_group: preferensi, level: cell, unit: share, status: available, source: hrsl, feature: pop_elderly_60, aliases: [age_60_plus, age_40_plus] }
-  children_share: { label_id: Porsi balita, label_en: Share of children under five, factor_group: preferensi, level: cell, unit: share, status: available, source: hrsl, feature: pop_under5, aliases: [age_0_4, households_with_children] }
-  female_share: { label_id: Porsi perempuan, label_en: Share female, factor_group: preferensi, level: cell, unit: share, status: available, source: hrsl, feature: pop_women, aliases: [female_20_50, female_15_45, female_18_40, female_20_40, female_18_35] }
-  male_share: { label_id: Porsi laki-laki, label_en: Share male, factor_group: preferensi, level: cell, unit: share, status: available, source: hrsl, feature: pop_men, aliases: [male_15_40, male_10_24] }
-  digital_readiness: { label_id: Kesiapan digital (kecepatan internet), label_en: Digital readiness, factor_group: preferensi, level: cell, unit: Mbps, status: available, source: ookla, feature: fixed_down_mbps }
-  category_trend: { label_id: Tren buka-tutup per kategori, label_en: Category open/close trend, factor_group: preferensi, level: cell, unit: change per month, status: pending, source: overture_archive+foursquare, feature: null }
-  # aksesibilitas
-  arterial_road: { label_id: Jalan utama, label_en: Main roads, factor_group: aksesibilitas, level: cell, unit: m, status: available, source: osm, feature: arterial_road_m, aliases: [main_road, truck_access_road, commuter_routes] }
-  intercity_road: { label_id: Jalan antarkota, label_en: Intercity road, factor_group: aksesibilitas, level: cell, unit: m, status: pending, source: osm, feature: null, note: trunk/motorway split not built yet }
-  local_streets: { label_id: Jalan lingkungan, label_en: Local streets, factor_group: aksesibilitas, level: cell, unit: m, status: available, source: osm, feature: local_road_m }
-  transit_hubs: { label_id: Stasiun & terminal, label_en: Transit hubs, factor_group: aksesibilitas, level: cell, unit: stations, status: available, source: osm+overture, feature: anchor_station, aliases: [transit, transport_hubs] }
-  distance_to_minimarket_chain: { label_id: Jarak ke minimarket jaringan, label_en: Distance to minimarket chain, factor_group: aksesibilitas, level: cell, unit: m, status: pending, source: overture+osm, feature: null }
-  distance_to_market: { label_id: Jarak ke pasar, label_en: Distance to market, factor_group: aksesibilitas, level: cell, unit: m, status: pending, source: osm+overture, feature: null }
-  distance_to_fuel_station: { label_id: Jarak ke SPBU, label_en: Distance to fuel station, factor_group: aksesibilitas, level: cell, unit: m, status: pending, source: osm+overture, feature: null }
-  distance_to_bank: { label_id: Jarak ke bank/ATM, label_en: Distance to bank, factor_group: aksesibilitas, level: cell, unit: m, status: pending, source: osm+overture, feature: null }
-  piped_water_coverage: { label_id: Cakupan air PDAM, label_en: Piped water coverage, factor_group: aksesibilitas, level: desa, unit: share, status: pending, source: bps_podes, feature: null }
-  elevation: { label_id: Ketinggian (dataran tinggi), label_en: Elevation, factor_group: aksesibilitas, level: cell, unit: m, status: pending, source: copernicus_dem, feature: null, aliases: [elevation_highland] }
-  cropland_share: { label_id: Porsi lahan pertanian, label_en: Cropland share, factor_group: aksesibilitas, level: cell, unit: share, status: available, source: worldcover, feature: cropland_share }
-  water_share: { label_id: Porsi perairan & tambak, label_en: Water and pond share, factor_group: aksesibilitas, level: cell, unit: share, status: available, source: worldcover, feature: water_share, aliases: [coastal_or_pond_share] }
-  flood_hazard: { label_id: Bahaya banjir, label_en: Flood hazard, factor_group: aksesibilitas, level: cell, unit: index, status: pending, source: inarisk, feature: null }
+  # demand
+  residents: { label_en: Residents nearby, factor_group: demand, level: cell, unit: people, status: available, source: hrsl, feature: pop_total }
+  population_growth: { label_en: Population growth 2015–2025, factor_group: demand, level: cell, unit: ratio, status: available, source: ghsl, feature: pop_growth_2015_2025 }
+  built_up_growth: { label_en: Built-up growth, factor_group: demand, level: cell, unit: ratio, status: available, source: ghsl, feature: built_growth_2015_2025, aliases: [new_housing, building_growth] }
+  building_density: { label_en: Building density, factor_group: demand, level: cell, unit: buildings, status: available, source: overture_buildings, feature: n_buildings }
+  small_dense_dwellings: { label_en: Small dense dwellings (PGs, apartments, tenements), factor_group: demand, level: cell, unit: m2, status: available, source: overture_buildings, feature: footprint_median_m2 }
+  university_students: { label_en: University students, factor_group: demand, level: cell, unit: campus weight, status: available, source: osm+overture (AISHE pending), feature: anchor_campus, aliases: [students_university, students_university_migrant, campus_visitors] }
+  school_students: { label_en: School students, factor_group: demand, level: cell, unit: schools, status: available, source: osm+overture (UDISE+ pending), feature: anchor_school, aliases: [students_school, age_6_18] }
+  office_workers: { label_en: Office & IT park workers, factor_group: demand, level: cell, unit: offices, status: available, source: osm+overture, feature: anchor_office, aliases: [public_service_offices] }
+  factory_workers: { label_en: Industrial & factory workers, factor_group: demand, level: cell, unit: industrial cells, status: available, source: osm, feature: industrial_cell }
+  healthcare_visitors: { label_en: Healthcare visitors, factor_group: demand, level: cell, unit: facilities, status: available, source: osm+overture, feature: anchor_hospital, aliases: [hospital_visitors, hospital_staff, clinics_nearby] }
+  tourism: { label_en: Tourism & business travel, factor_group: demand, level: cell, unit: hotels and attractions, status: available, source: osm+overture, feature: anchor_hotel, aliases: [hotels] }
+  business_density: { label_en: Other business activity, factor_group: demand, level: cell, unit: businesses, status: available, source: overture+osm, feature: all_business_poi, aliases: [msme_density] }
+  farm_households: { label_en: Agricultural households, factor_group: demand, level: ward, unit: households, status: pending, source: census_india, feature: null }
+  seasonal_demand: { label_en: Seasonal & festive demand, factor_group: demand, level: city, unit: qualitative, status: unavailable, source: null, feature: null, aliases: [seasonal_festive] }
+  # purchasing power
+  wealth_index: { label_en: Relative wealth index, factor_group: purchasing_power, level: cell, unit: index, status: available, source: rwi, feature: rwi, aliases: [low_mid_income] }
+  night_lights: { label_en: Night lights, factor_group: purchasing_power, level: cell, unit: nW/cm²/sr, status: pending, source: viirs, feature: null }
+  large_dwellings: { label_en: Large dwellings, factor_group: purchasing_power, level: cell, unit: share, status: available, source: overture_buildings, feature: large_building_share }
+  car_ownership: { label_en: Car ownership, factor_group: purchasing_power, level: city, unit: "vehicles per 1,000 people", status: pending, source: morth, feature: null }
+  motorbike_ownership: { label_en: Two-wheeler ownership, factor_group: purchasing_power, level: city, unit: "vehicles per 1,000 people", status: pending, source: morth, feature: null }
+  minimum_wage: { label_en: State minimum wage, factor_group: purchasing_power, level: city, unit: INR per month, status: pending, source: state_labour_dept, feature: null }
+  # preferences
+  youth_share: { label_en: Share aged 15–24, factor_group: preferences, level: cell, unit: share, status: available, source: hrsl, feature: pop_youth_15_24, note: the grid only has 15–24; wider bands are approximated by it, aliases: [age_15_35, age_18_30, age_18_35, age_18_40, age_15_40, age_10_30, age_15_30, age_20_35, age_20_40, age_21_45] }
+  working_age_share: { label_en: Working-age share, factor_group: preferences, level: city, unit: share, status: available, source: census_india, feature: null, note: metro district level only, aliases: [age_25_55] }
+  elderly_share: { label_en: Share aged 60+, factor_group: preferences, level: cell, unit: share, status: available, source: hrsl, feature: pop_elderly_60, aliases: [age_60_plus, age_40_plus] }
+  children_share: { label_en: Share of children under five, factor_group: preferences, level: cell, unit: share, status: available, source: hrsl, feature: pop_under5, aliases: [age_0_4, households_with_children] }
+  female_share: { label_en: Share female, factor_group: preferences, level: cell, unit: share, status: available, source: hrsl, feature: pop_women, aliases: [female_20_50, female_15_45, female_18_40, female_20_40, female_18_35] }
+  male_share: { label_en: Share male, factor_group: preferences, level: cell, unit: share, status: available, source: hrsl, feature: pop_men, aliases: [male_15_40, male_10_24] }
+  digital_readiness: { label_en: Digital readiness, factor_group: preferences, level: cell, unit: Mbps, status: available, source: ookla, feature: fixed_down_mbps }
+  category_trend: { label_en: Category open/close trend, factor_group: preferences, level: cell, unit: change per month, status: pending, source: overture_archive+foursquare, feature: null }
+  # accessibility
+  arterial_road: { label_en: Arterial & main roads, factor_group: accessibility, level: cell, unit: m, status: available, source: osm, feature: arterial_road_m, aliases: [main_road, truck_access_road, commuter_routes] }
+  intercity_road: { label_en: National & state highways, factor_group: accessibility, level: cell, unit: m, status: pending, source: osm, feature: null, note: trunk/motorway split not built yet }
+  local_streets: { label_en: Local streets, factor_group: accessibility, level: cell, unit: m, status: available, source: osm, feature: local_road_m }
+  transit_hubs: { label_en: Metro & rail stations, factor_group: accessibility, level: cell, unit: stations, status: available, source: osm+overture, feature: anchor_station, aliases: [transit, transport_hubs] }
+  distance_to_minimarket_chain: { label_en: Distance to supermarket chain, factor_group: accessibility, level: cell, unit: m, status: pending, source: overture+osm, feature: null }
+  distance_to_market: { label_en: Distance to local market, factor_group: accessibility, level: cell, unit: m, status: pending, source: osm+overture, feature: null }
+  distance_to_fuel_station: { label_en: Distance to fuel pump, factor_group: accessibility, level: cell, unit: m, status: pending, source: osm+overture, feature: null }
+  distance_to_bank: { label_en: Distance to bank/ATM, factor_group: accessibility, level: cell, unit: m, status: pending, source: osm+overture, feature: null }
+  piped_water_coverage: { label_en: Municipal water coverage, factor_group: accessibility, level: ward, unit: share, status: pending, source: census_india, feature: null }
+  elevation: { label_en: Elevation, factor_group: accessibility, level: cell, unit: m, status: pending, source: copernicus_dem, feature: null, aliases: [elevation_highland] }
+  cropland_share: { label_en: Cropland share, factor_group: accessibility, level: cell, unit: share, status: available, source: worldcover, feature: cropland_share }
+  water_share: { label_en: Water body share, factor_group: accessibility, level: cell, unit: share, status: available, source: worldcover, feature: water_share, aliases: [coastal_or_pond_share] }
+  flood_hazard: { label_en: Monsoon flood hazard, factor_group: accessibility, level: cell, unit: index, status: pending, source: ndma, feature: null }
 
 # ------------------------------------------------------------------------------------- anchor types
-# Places that draw customers. `on_map` types are part of the frontend contract (AnchorType).
 anchor_types:
-  campus: { label_id: Kampus, label_en: Campus, on_map: true }
-  school: { label_id: Sekolah, label_en: School, on_map: false }
-  hospital: { label_id: Rumah sakit, label_en: Hospital, on_map: true }
-  clinic: { label_id: Klinik, label_en: Clinic, on_map: false }
-  puskesmas: { label_id: Puskesmas, label_en: Community health centre, on_map: false }
-  market: { label_id: Pasar, label_en: Market, on_map: true }
-  mall: { label_id: Mal & pusat perbelanjaan, label_en: Mall, on_map: true }
-  office: { label_id: Perkantoran, label_en: Office, on_map: true }
-  station: { label_id: Stasiun & terminal, label_en: Station or terminal, on_map: true }
-  hotel: { label_id: Hotel, label_en: Hotel, on_map: false }
-  attraction: { label_id: Tempat wisata, label_en: Attraction, on_map: false }
-  industrial: { label_id: Kawasan industri, label_en: Industrial land, on_map: false, note: "a per-cell land layer, not a point" }
+  campus: { label_en: Campus, on_map: true }
+  school: { label_en: School, on_map: false }
+  hospital: { label_en: Hospital, on_map: true }
+  clinic: { label_en: Clinic, on_map: false }
+  health_centre: { label_en: Primary health centre, on_map: false }
+  market: { label_en: Market, on_map: true }
+  mall: { label_en: Mall, on_map: true }
+  office: { label_en: Office / IT park, on_map: true }
+  station: { label_en: Metro / rail station, on_map: true }
+  hotel: { label_en: Hotel, on_map: false }
+  attraction: { label_en: Attraction, on_map: false }
+  industrial: { label_en: Industrial estate, on_map: false, note: "a per-cell land layer, not a point" }
 
 # --------------------------------------------------------------------------------- substitute classes
-# Chains and alternatives that compete with a business type without being one. A `substitutes` entry in
-# business_types.yaml may name one of these, another business type id, or an anchor type.
 substitute_classes:
-  minimarket_chain: { label_id: Minimarket & supermarket jaringan, label_en: Minimarket and supermarket chains }
-  fastfood_chain: { label_id: Restoran cepat saji jaringan, label_en: Fast-food chains }
-  building_supply_chain: { label_id: Toko bangunan jaringan, label_en: Home-improvement chains }
-  arcade_chain: { label_id: Arena permainan di mal, label_en: Mall arcade chains }
-  internet_cafe: { label_id: Warnet, label_en: Internet cafés }
-  hotel: { label_id: Hotel, label_en: Hotels }
-  drugstore: { label_id: Toko obat, label_en: Drugstores }
-  fuel_station: { label_id: SPBU, label_en: Fuel stations }
+  minimarket_chain: { label_en: Supermarket & hypermarket chains }
+  fastfood_chain: { label_en: Quick-service & fast-food chains }
+  building_supply_chain: { label_en: Home-improvement chains }
+  arcade_chain: { label_en: Mall gaming zones }
+  internet_cafe: { label_en: Cyber cafés }
+  hotel: { label_en: Hotels }
+  drugstore: { label_en: Pharmacy chains }
+  fuel_station: { label_en: Fuel stations }
 
 # ------------------------------------------------------------------------------- owner fit (internal)
 skills:
-  cooking: { label_id: Kuliner, label_en: Food & beverage, in_frontend: true }
-  retail: { label_id: Ritel, label_en: Retail, in_frontend: true }
-  service: { label_id: Servis & reparasi, label_en: Service / repair, in_frontend: true }
-  health: { label_id: Kesehatan & farmasi, label_en: Health / pharma, in_frontend: true }
-  admin: { label_id: Administrasi & kantor, label_en: Admin / office, in_frontend: true }
-  teaching: { label_id: Mengajar, label_en: Teaching, in_frontend: true }
-  sewing: { label_id: Menjahit, label_en: Sewing, in_frontend: false }
-  beauty: { label_id: Kecantikan & rambut, label_en: Beauty / hair, in_frontend: true }
-  childcare: { label_id: Pengasuhan anak, label_en: Childcare, in_frontend: false }
+  cooking: { label_en: Food & beverage, in_frontend: true }
+  retail: { label_en: Retail, in_frontend: true }
+  service: { label_en: Service / repair, in_frontend: true }
+  health: { label_en: Health / pharma, in_frontend: true }
+  admin: { label_en: Admin / office, in_frontend: true }
+  teaching: { label_en: Teaching / coaching, in_frontend: true }
+  sewing: { label_en: Tailoring, in_frontend: false }
+  beauty: { label_en: Beauty / grooming, in_frontend: true }
+  childcare: { label_en: Childcare, in_frontend: false }
 
 assets:
-  owns_space: { label_id: Punya ruang usaha/rumah, label_en: Owns premises }
-  owns_car: { label_id: Punya mobil, label_en: Owns a car }
-  owns_motorbike: { label_id: Punya motor, label_en: Owns a motorbike }
+  owns_space: { label_en: Owns commercial space }
+  owns_car: { label_en: Owns a car }
+  owns_motorbike: { label_en: Owns a two-wheeler }
 
 # ------------------------------------------------------------------------------------------- enums
 enums:
   demand_scale:
-    neighborhood: { label_id: Lingkungan, catchment_m: [300, 1500] }
-    district: { label_id: Kecamatan, catchment_m: [1500, 5000] }
-    city: { label_id: Kota / tujuan wisata, catchment_m: [2000, null], note: null catchment = modelled city-wide }
+    neighborhood: { label_en: Locality, catchment_m: [300, 1500] }
+    district: { label_en: Zone, catchment_m: [1500, 5000] }
+    city: { label_en: Metro-wide, catchment_m: [2000, null], note: null catchment = modelled city-wide }
   competition_pattern:
-    dispersed: { label_id: Menyebar, label_en: Nearby competitors take customers }
-    clustered: { label_id: Berkelompok, label_en: Nearby competitors signal a busy area }
+    dispersed: { label_en: Nearby competitors take customers }
+    clustered: { label_en: Nearby competitors signal a busy hub }
   revenue_model:
-    per_customer: { label_id: Per pelanggan, label_en: Customers per day }
-    per_unit: { label_id: Per unit, label_en: "Rooms or vehicles, occupancy-based" }
-  time_need: { full_time: { label_id: Penuh waktu }, part_time: { label_id: Paruh waktu }, passive: { label_id: Pasif } }
-  risk_class: { low: { label_id: Rendah }, medium: { label_id: Sedang }, high: { label_id: Tinggi } }
-  permit_risk: { low: { label_id: Rendah }, medium_low: { label_id: Menengah rendah }, medium_high: { label_id: Menengah tinggi }, high: { label_id: Tinggi } }
-  kbli_status: { draft: { label_id: Draf }, to_verify: { label_id: Belum diverifikasi }, verified: { label_id: Terverifikasi } }
-  confidence: { high: { label_id: Tinggi }, medium: { label_id: Sedang }, low: { label_id: Rendah } }
-  user_fit: { good_fit: { label_id: Cocok }, conditional_fit: { label_id: Cocok dengan syarat }, low_fit: { label_id: Kurang cocok } }
+    per_customer: { label_en: Customers per day }
+    per_unit: { label_en: "Rooms or vehicles, occupancy-based" }
+  time_need: { full_time: { label_en: Full-time }, part_time: { label_en: Part-time }, passive: { label_en: Passive } }
+  risk_class: { low: { label_en: Low }, medium: { label_en: Medium }, high: { label_en: High } }
+  permit_risk: { low: { label_en: Low }, medium_low: { label_en: Medium-low }, medium_high: { label_en: Medium-high }, high: { label_en: High } }
+  nic_status: { draft: { label_en: Draft }, to_verify: { label_en: To verify }, verified: { label_en: Verified } }
+  confidence: { high: { label_en: Fair }, medium: { label_en: Partial }, low: { label_en: Thin } }
+  user_fit: { good_fit: { label_en: Good fit }, conditional_fit: { label_en: Conditional }, low_fit: { label_en: Low fit } }

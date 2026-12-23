@@ -1,4 +1,4 @@
-import type { Locale, OpportunityComponentId, RankingBasis, RecommendationItem } from "@/types/citylyst";
+import type { Locale, OpportunityComponentId, RankingBasis, RecommendationItem } from "@/types/launchgrid";
 
 /** Mirrors `engine.ranked_gap`: the gap the backend used to order this item. */
 export function rankedGap(item: RecommendationItem, basis: RankingBasis | undefined): number {
@@ -20,8 +20,7 @@ export function effectiveBasis(item: RecommendationItem, basis: RankingBasis | u
 }
 
 /**
- * How crowded a spot is next to similar areas, in words. "+48.3 room to open" read as "48 more shops fit here",
- * which nobody measured: the number only says how far this spot is from what similar areas have.
+ * How crowded a spot is next to similar areas, in words.
  */
 export type RoomLevel = "roomier" | "similar" | "crowded";
 
@@ -30,19 +29,19 @@ export function roomLevel(gap: number, expected: number): RoomLevel {
   return gap / Math.max(expected, 1) >= 0.2 ? "roomier" : "similar";
 }
 
-const ROOM_LABEL: Record<RoomLevel, Record<Locale, string>> = {
-  roomier: { en: "Fewer shops than similar areas", id: "Lebih longgar dari area mirip" },
-  similar: { en: "About as many as similar areas", id: "Setara area mirip" },
-  crowded: { en: "More crowded than similar areas", id: "Lebih padat dari area mirip" },
+const ROOM_LABEL: Record<RoomLevel, string> = {
+  roomier: "Fewer shops than similar areas",
+  similar: "About as many as similar areas",
+  crowded: "More crowded than similar areas",
 };
-const ROOM_SHORT: Record<RoomLevel, Record<Locale, string>> = {
-  roomier: { en: "roomier", id: "lebih longgar" },
-  similar: { en: "similar", id: "setara" },
-  crowded: { en: "crowded", id: "lebih padat" },
+const ROOM_SHORT: Record<RoomLevel, string> = {
+  roomier: "roomier",
+  similar: "similar",
+  crowded: "crowded",
 };
 
-export function roomLabel(level: RoomLevel, locale: Locale, short = false): string {
-  return (short ? ROOM_SHORT : ROOM_LABEL)[level][locale];
+export function roomLabel(level: RoomLevel, _locale: Locale = "en", short = false): string {
+  return (short ? ROOM_SHORT : ROOM_LABEL)[level];
 }
 
 /** engine.HEADROOM_PRIOR and engine.PAYBACK_HALF_SHARE_PCT. */

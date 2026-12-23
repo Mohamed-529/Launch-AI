@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { HexCell } from "@/types/citylyst";
+import type { HexCell } from "@/types/launchgrid";
 import { GAP_STOPS, cellEdgeColor, cellElevation, cellFillColor, gapColor, gapCss } from "./gapScale.ts";
 
 const cell = (over: Partial<HexCell>): HexCell => ({
   h3_index: "892d9a2c003ffff",
-  area_name: "Keputih",
+  area_name: "Adyar",
   feasibility: 70,
   expected_count: 5.9,
   existing_count: 0,

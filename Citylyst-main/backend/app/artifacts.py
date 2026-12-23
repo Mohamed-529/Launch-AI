@@ -1,8 +1,8 @@
 """Fetch the pipeline artefacts at startup when the data folder is empty (e.g. a fresh container).
 
 The pipeline runs on a laptop; the API only reads `data/processed/<region>/api/`. A deploy either ships
-those folders in the image, or points CITYLYST_ARTIFACTS_URL at a tarball made by
-`scripts/package_artifacts.py` (for example a GitHub Release asset). CITYLYST_ARTIFACTS_SHA256, when set,
+those folders in the image, or points LAUNCHGRID_ARTIFACTS_URL at a tarball made by
+`scripts/package_artifacts.py` (for example a GitHub Release asset). LAUNCHGRID_ARTIFACTS_SHA256, when set,
 must match the download.
 """
 
@@ -15,7 +15,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-log = logging.getLogger("citylyst.artifacts")
+log = logging.getLogger("launchgrid.artifacts")
 
 
 def has_artifacts(data_dir: Path) -> bool:

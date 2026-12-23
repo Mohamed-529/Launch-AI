@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { HexCell } from "@/types/citylyst";
+import type { HexCell } from "@/types/launchgrid";
 import type { CellSweep } from "./layers";
 import { sweepGeometry, sweepState, type Wipe } from "./mapMath";
 

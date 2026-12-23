@@ -26,7 +26,7 @@ import type {
   SearchPlaceResult,
   SpotFieldContext,
   UserProfile,
-} from "@/types/citylyst";
+} from "@/types/launchgrid";
 import {
   agentDiscussStreamEventSchema,
   agentStreamEventSchema,
@@ -47,7 +47,7 @@ import {
   searchPlaceResultSchema,
   spotFieldContextSchema,
 } from "./schemas";
-import { currentCity, DEFAULT_CITY } from "@/lib/city";
+import { CITIES, currentCity } from "@/lib/city";
 import { pickApiBase } from "./base";
 import {
   buildMockBlockedDiscussMessage,
@@ -57,9 +57,9 @@ import {
 } from "./mockGate";
 
 /**
- * Single data boundary for the app.
+ * Single data boundary for LaunchGrid.
  *
- *   NEXT_PUBLIC_DATA_MODE=mock  → seeded fixture in `src/lib/mock` (default)
+ *   NEXT_PUBLIC_DATA_MODE=mock  → seeded Indian metro fixtures in `src/lib/mock` (default)
  *   NEXT_PUBLIC_DATA_MODE=live  → FastAPI: the local backend when the page runs on localhost, otherwise
  *                                 NEXT_PUBLIC_API_BASE_URL (see `./base.ts`)
  *
@@ -72,7 +72,6 @@ export const IS_FIXTURE = DATA_MODE === "mock";
 
 /** Resolved per call: the page's own hostname picks the local or the hosted backend. */
 function apiBase(): string {
-  // Literal process.env reads, so Next.js inlines them into the client bundle.
   const env = {
     online: process.env.NEXT_PUBLIC_API_BASE_URL,
     local: process.env.NEXT_PUBLIC_LOCAL_API_BASE_URL,
@@ -104,10 +103,10 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError("Could not reach the Citylyst API. Check your connection and try again.");
+    throw new ApiError("Could not reach the LaunchGrid API. Check your connection and try again.");
   }
   if (!response.ok) {
-    throw new ApiError(`The Citylyst API answered with an error (${response.status}).`, response.status);
+    throw new ApiError(`The LaunchGrid API answered with an error (${response.status}).`, response.status);
   }
   const parsed = schema.safeParse(await response.json());
   if (!parsed.success) {
@@ -136,7 +135,7 @@ function cached<T>(cache: Map<string, Promise<T>>, key: string, load: () => Prom
 export interface DossierParams {
   h3_index: string;
   business_id: string;
-  budget_idr: number;
+  budget_inr: number;
   profile: UserProfile;
   /** Home pin: with `owns_space`, the home cell's break-even assumes no rent. */
   home?: LngLat;
@@ -159,14 +158,20 @@ export const api = {
     return healthPromise;
   },
 
-  /** Cities the backend has built. Fixture mode only has Surabaya. */
+  /** Cities available in LaunchGrid: Chennai, Bengaluru, Hyderabad, and Delhi. */
   async cities(): Promise<CitySummary[]> {
-    if (IS_FIXTURE) return [{ id: DEFAULT_CITY, name: "Kota Surabaya", readiness: "ready" }];
+    if (IS_FIXTURE) {
+      return Object.values(CITIES).map((c) => ({
+        id: c.id,
+        name: c.label,
+        readiness: "ready" as const,
+      }));
+    }
     return request(`/cities`, citySummarySchema.array());
   },
 
   async cityProfile(): Promise<CityProfile> {
-    if (IS_FIXTURE) return (await engine()).mockCityProfile();
+    if (IS_FIXTURE) return (await engine()).mockCityProfile(currentCity());
     return request(`/cities/${currentCity()}`, cityProfileSchema);
   },
 
@@ -176,13 +181,13 @@ export const api = {
   },
 
   async anchors(): Promise<AnchorPoint[]> {
-    if (IS_FIXTURE) return (await engine()).mockAnchors();
+    if (IS_FIXTURE) return (await engine()).mockAnchors(currentCity());
     return request(`/cities/${currentCity()}/anchors`, anchorPointSchema.array());
   },
 
-  /** Fast local search over districts, kelurahan, kecamatan, campuses, markets, malls, and stations. */
+  /** Fast local search over zones, wards, campuses, markets, malls, and transit hubs. */
   async searchPlaces(query: string, limit = 8, signal?: AbortSignal): Promise<SearchPlaceResult[]> {
-    if (IS_FIXTURE) return (await engine()).mockSearchPlaces(query, limit);
+    if (IS_FIXTURE) return (await engine()).mockSearchPlaces(query, limit, currentCity());
     const qs = new URLSearchParams({ q: query, limit: String(limit) });
     return request(`/cities/${currentCity()}/search?${qs.toString()}`, searchPlaceResultSchema.array(), { signal });
   },
@@ -197,9 +202,9 @@ export const api = {
     });
   },
 
-  /** Compare opportunities and service deserts across built cities. */
+  /** Compare opportunities and service deserts across Indian metros. */
   async compareCities(
-    params: { business_id?: string | null; budget_idr: number; profile: UserProfile; cities?: string[] },
+    params: { business_id?: string | null; budget_inr: number; profile: UserProfile; cities?: string[] },
     signal?: AbortSignal,
   ): Promise<CompareCitiesResponse> {
     if (IS_FIXTURE) return (await engine()).mockCompareCities(params);
@@ -212,17 +217,19 @@ export const api = {
   },
 
   cellLayer(businessId: string): Promise<CellLayerResponse> {
-    return cached(cellLayerCache, `${currentCity()}:${businessId}`, async () => {
-      if (IS_FIXTURE) return (await engine()).mockCellLayer(businessId);
-      return request(`/cities/${currentCity()}/cells?business=${encodeURIComponent(businessId)}`, cellLayerResponseSchema);
+    const city = currentCity();
+    return cached(cellLayerCache, `${city}:${businessId}`, async () => {
+      if (IS_FIXTURE) return (await engine()).mockCellLayer(businessId, city);
+      return request(`/cities/${city}/cells?business=${encodeURIComponent(businessId)}`, cellLayerResponseSchema);
     });
   },
 
   competitors(businessId: string): Promise<PoiPoint[]> {
-    return cached(competitorCache, `${currentCity()}:${businessId}`, async () => {
-      if (IS_FIXTURE) return (await engine()).mockCompetitors(businessId);
+    const city = currentCity();
+    return cached(competitorCache, `${city}:${businessId}`, async () => {
+      if (IS_FIXTURE) return (await engine()).mockCompetitors(businessId, city);
       return request(
-        `/cities/${currentCity()}/competitors?business=${encodeURIComponent(businessId)}`,
+        `/cities/${city}/competitors?business=${encodeURIComponent(businessId)}`,
         poiPointSchema.array(),
       );
     });
@@ -230,7 +237,7 @@ export const api = {
 
   /** Full dossier for any hexagon × business — used when a cell is clicked on the map. */
   async dossier(params: DossierParams, signal?: AbortSignal): Promise<RecommendationItem | null> {
-    if (IS_FIXTURE) return (await engine()).mockDossier(params);
+    if (IS_FIXTURE) return (await engine()).mockDossier(params, currentCity());
     return request(`/cities/${currentCity()}/dossier`, recommendationItemSchema.nullable(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -240,13 +247,13 @@ export const api = {
   },
 
   async methodology(): Promise<MethodologyReport> {
-    if (IS_FIXTURE) return (await engine()).mockMethodology();
+    if (IS_FIXTURE) return (await engine()).mockMethodology(currentCity());
     return request(`/cities/${currentCity()}/methodology`, methodologyReportSchema);
   },
 
   /** Spot-specific competitors, nearby anchors, and tailored field-survey checklist. */
   async fieldContext(params: DossierParams, signal?: AbortSignal): Promise<SpotFieldContext | null> {
-    if (IS_FIXTURE) return (await engine()).mockFieldContext(params);
+    if (IS_FIXTURE) return (await engine()).mockFieldContext(params, currentCity());
     return request(`/cities/${currentCity()}/field-context`, spotFieldContextSchema, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -286,7 +293,7 @@ export const api = {
 
   /** Deterministic ground-truth recalibration (plus verified LLM summary in live mode). */
   async calibrate(body: CalibrateRequest, signal?: AbortSignal): Promise<CalibrationResult | null> {
-    if (IS_FIXTURE) return (await engine()).mockCalibrate(body);
+    if (IS_FIXTURE) return (await engine()).mockCalibrate(body, currentCity());
     return request(`/cities/${currentCity()}/calibrate`, calibrationResultSchema, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

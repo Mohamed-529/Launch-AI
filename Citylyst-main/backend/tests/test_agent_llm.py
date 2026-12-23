@@ -25,18 +25,18 @@ PROFILE = UserProfile(skills=[], time="full_time", risk="medium")
     ("text", "allowed", "flagged"),
     [
         ("Similar areas average 3.4 [S3] and 2 operate here.", [3.42, 2], []),
-        ("Sekitar 2.912 penduduk tinggal di sana.", [2912], []),  # Indonesian thousands
+        ("Roughly 2,912 residents live in this catchment.", [2912], []),
         ("About 2,900 residents live within 500 m.", [2912, 500], []),  # rounded with trailing zeros
-        ("Modal Rp50 juta cukup.", [50_000_000], []),
-        ("A budget of IDR 50M covers it.", [50_000_000], []),
-        ("Rp1,2 juta per bulan.", [1_234_000], []),
+        ("Capital of ₹10 lakh is enough.", [1_000_000], []),
+        ("A budget of INR 10L covers it.", [1_000_000], []),
+        ("₹1.2 lakh per month.", [120_000], []),
         ("It needs 23 customers a day.", [22.4, 23], []),
         ("Youth make up 38% of residents.", [0.381], []),  # share written as percent
         ("Built-up area grew 12% since 2015.", [1.12, 2015], []),  # growth ratio written as percent
         ("Within 1.5 km of home.", [1500], []),  # km compared with metres
         ("It needs 45 customers a day.", [22.4, 23], ["45"]),
         ("Gap of +7.5 here.", [2.3], ["7.5"]),
-        ("Rp75 juta modal awal.", [50_000_000], ["Rp75 juta"]),
+        ("₹75 lakh initial capital.", [1_000_000], ["₹75 lakh"]),
     ],
 )
 def test_number_checker(text, allowed, flagged):
@@ -55,8 +55,8 @@ def test_numbers_inside_tool_strings_are_allowed():
 
 def test_age_band_in_key_name_is_allowed_but_other_key_digits_are_not():
     allowed = verifier.allowed_values([{"demographics": {"elderly_60_plus_800m": 417, "h3_res9": 1}}])
-    assert verifier.check("417 warga 60+ dalam jangkauan.", allowed) == []
-    assert verifier.check("Ada 9 pesaing.", allowed) == ["9"]
+    assert verifier.check("417 residents aged 60+ within range.", allowed) == []
+    assert verifier.check("There are 9 rivals.", allowed) == ["9"]
 
 
 # --------------------------------------------------------------------------------- fake LLM plumbing
@@ -100,15 +100,15 @@ def _good_narrative(messages) -> str:
 
 
 def _bad_narrative(_messages) -> str:
-    return "This lead earns Rp987 juta a month and 4321 customers visit daily [S2]."
+    return "This lead earns ₹987 lakh a month and 4321 customers visit daily [S2]."
 
 
 @pytest.fixture
 def region():
     regions = get_regions()
-    if "surabaya" not in regions:
-        pytest.skip("run the Surabaya pipeline first")
-    return regions["surabaya"]
+    if "chennai" not in regions:
+        pytest.skip("run the Chennai pipeline first")
+    return regions["chennai"]
 
 
 @pytest.fixture(autouse=True)
@@ -122,7 +122,7 @@ def _run(region, fake, **overrides):
     body = {
         "mode": "recommend",
         "city": region.id,
-        "budget_idr": 50_000_000,
+        "budget_inr": 1_000_000,
         "profile": PROFILE,
         "data_mode": "live",
         **overrides,
@@ -205,77 +205,34 @@ def test_persistent_invented_numbers_fall_back_to_template(region):
 
 
 # --------------------------------------------------------------------------------------- language
-def _indonesian_narrative(messages) -> str:
-    data = _data(messages)
-    similar = next(s for s in data["steps"] if s["tool"] == "get_similar_areas")
-    raw = similar["raw_output"]
-    return (
-        f"Lead terkuat ada di {raw['area_name']}: area serupa rata-rata punya {raw['peer_avg_existing']} dan "
-        f"{raw['existing_count']} yang beroperasi di sini [{similar['step']}]. Zonasi tidak bisa dicek."
-    )
-
-
-INDONESIAN_QUERY = "Saya punya modal 50 juta, usaha apa yang cocok dibuka di sini?"
-
-
 @pytest.mark.parametrize(
     ("text", "language"),
     [
-        # Indonesian names and "Rp50 juta" in an English paragraph must not tip it over.
         (
-            "The strongest lead is a kiloan laundry in Pakis, near Pasar Pakis and Rumah Sakit Dr. Soetomo: no "
-            "laundry is mapped within 500 m, while 8 of 12 similar areas have more. It fits your Rp50 juta budget.",
+            "The strongest lead is a laundry & dry cleaning shop in Adyar, near IIT Madras and Anna University: no "
+            "laundry is mapped within 500 m, while 8 of 12 similar areas have more. It fits your ₹10 lakh budget.",
             "English",
         ),
         (
-            "Lead terkuat adalah laundry kiloan di Pakis: tidak ada laundry yang terpetakan dalam 500 m, sementara "
-            "8 dari 12 area serupa memiliki lebih banyak pasokan. Modal Rp50 juta cukup untuk usaha ini.",
-            "Indonesian",
+            "Start with a quick-service eatery in Velachery: 10 of 12 peer neighbourhoods support more outlets.",
+            "English",
         ),
     ],
 )
-def test_narrative_language_is_read_from_its_function_words(text, language):
+def test_narrative_language_is_english(text, language):
     assert prompts.text_language(text) == language
 
 
 @pytest.mark.parametrize(
     ("query", "language"),
     [
-        # Follow-ups from the bar are short; this one used to be answered in English.
-        ("kalau sewa 3 juta per bulan masih untung?", "Indonesian"),
-        ("mana yang lebih aman?", "Indonesian"),
-        ("Is #1 still worth it if rent is Rp3M a month?", "English"),
+        ("Is #1 still worth it if rent is ₹45k a month?", "English"),
         ("Which one is safer for a first-time owner?", "English"),
-        ("What if my budget is 50 juta?", "English"),
+        ("What if my budget is ₹15 lakh?", "English"),
     ],
 )
-def test_short_follow_ups_keep_their_language(query, language):
+def test_short_follow_ups_use_english(query, language):
     assert prompts.narrative_language(query) == language
-
-
-def test_wrong_language_triggers_one_retry(region):
-    fake = FakeLLM(_indonesian_narrative, _good_narrative)
-    syn = _run(region, fake)[-1]["data"]["synthesis"]
-    assert syn["origin"] == "llm" and syn["text"].startswith("The strongest lead")
-    assert "in English" in fake.calls[1]["messages"][-1]["content"]
-
-
-def test_persistent_wrong_language_falls_back_to_template(region):
-    syn = _run(region, FakeLLM(_indonesian_narrative, _indonesian_narrative))[-1]["data"]["synthesis"]
-    assert syn["origin"] == "template"
-
-
-def test_indonesian_query_keeps_an_indonesian_narrative(region):
-    fake = FakeLLM(_indonesian_narrative)
-    syn = _run(region, fake, query_text=INDONESIAN_QUERY)[-1]["data"]["synthesis"]
-    assert syn["origin"] == "llm" and len(fake.calls) == 1
-
-
-def test_english_narrative_for_an_indonesian_query_is_asked_again(region):
-    fake = FakeLLM(_good_narrative, _indonesian_narrative)
-    syn = _run(region, fake, query_text=INDONESIAN_QUERY)[-1]["data"]["synthesis"]
-    assert syn["origin"] == "llm" and syn["text"].startswith("Lead terkuat")
-    assert "in Indonesian" in fake.calls[1]["messages"][-1]["content"]
 
 
 def test_provider_outage_keeps_template(region):
@@ -294,13 +251,13 @@ def test_identical_request_reuses_the_cached_narrative(region):
 def test_rate_limit_falls_back_to_template(region, monkeypatch):
     monkeypatch.setattr(orchestrator.LIMITER, "per_hour", 1)
     _run(region, FakeLLM(_good_narrative))
-    syn = _run(region, FakeLLM(_good_narrative), budget_idr=60_000_000)[-1]["data"]["synthesis"]
+    syn = _run(region, FakeLLM(_good_narrative), budget_inr=1_200_000)[-1]["data"]["synthesis"]
     assert syn["origin"] == "template"
 
 
 def test_empty_result_skips_the_llm(region):
     fake = FakeLLM(_good_narrative)
-    result = _run(region, fake, budget_idr=1_000_000)[-1]["data"]
+    result = _run(region, fake, budget_inr=50_000)[-1]["data"]
     assert result["synthesis"] is None and fake.calls == []
 
 
@@ -482,8 +439,8 @@ def test_context_markers_are_removed(region):
 # ------------------------------------------------------------------ data_mode & demo_preset rules (v2)
 @pytest.mark.parametrize("overrides", [{}, {"data_mode": "mock", "demo_preset": False}])
 def test_mock_non_demo_fails_closed_with_no_scores_or_numbers(region, overrides):
-    """Rule 8b / 8d: mock (or missing data_mode) without Mr A never exposes scores, counts, or break-even numbers."""
-    body = {"mode": "recommend", "city": region.id, "budget_idr": 50_000_000, "profile": PROFILE, **overrides}
+    """Rule 8b / 8d: mock (or missing data_mode) without Arjun demo preset never exposes scores or break-even numbers."""
+    body = {"mode": "recommend", "city": region.id, "budget_inr": 1_000_000, "profile": PROFILE, **overrides}
     req = AgentRunRequest(**body)
     fake = FakeLLM(lambda _m: "Feasibility is 88/100 with gap +4.2 and 25 customers/day [S1].")
 
@@ -507,54 +464,32 @@ def test_mock_non_demo_fails_closed_with_no_scores_or_numbers(region, overrides)
     assert fake.calls == []  # LLM is never invoked on blocked mock requests
 
 
-@pytest.mark.parametrize(
-    ("locale", "expected_phrase"),
-    [
-        ("id", "Ini contoh demo Mr A, bukan hasil terukur"),
-        ("en", "Mr. A demo example, not measured live results"),
-    ],
-)
-def test_mock_mr_a_demo_preset_opens_with_demo_label_on_template_and_llm(region, locale, expected_phrase):
-    """Rule 8a + template parity: mock + Mr A opens its first sentence with the demo disclaimer."""
-    # Template fallback path
-    tpl_res = _run(region, None, data_mode="mock", demo_preset=True, locale=locale)[-1]["data"]
+def test_mock_arjun_demo_preset_opens_with_demo_label_on_template_and_llm(region):
+    """Rule 8a + template parity: mock + Arjun opens its first sentence with the demo disclaimer."""
+    expected_phrase = "Arjun demo example, not measured live results"
+    tpl_res = _run(region, None, data_mode="mock", demo_preset=True, locale="en")[-1]["data"]
     assert tpl_res["recommendations"]
     assert expected_phrase in tpl_res["synthesis"]["text"].splitlines()[0]
     assert prompts.has_demo_label_first_sentence(tpl_res["synthesis"]["text"])
 
-    # LLM path: omitting the demo label triggers a retry; persisting falls back to the labelled template.
     def unlabeled(messages):
         ctx = _data(messages)["context"]
         assert ctx["data_mode"] == "mock" and ctx["demo_preset"] is True
-        if locale == "id":
-            similar = next(s for s in _data(messages)["steps"] if s["tool"] == "get_similar_areas")
-            raw = similar["raw_output"]
-            return (
-                f"Peluang terkuat ada di {raw['area_name']}: area serupa rata-rata memiliki "
-                f"{raw['peer_avg_existing']} dan baru ada {raw['existing_count']} di sini [{similar['step']}]. "
-                "Zonasi belum dapat dicek."
-            )
         return _good_narrative(messages)
 
     fake_persisting = FakeLLM(unlabeled, unlabeled)
-    fallback_syn = _run(region, fake_persisting, data_mode="mock", demo_preset=True, locale=locale)[-1]["data"][
+    fallback_syn = _run(region, fake_persisting, data_mode="mock", demo_preset=True, locale="en")[-1]["data"][
         "synthesis"
     ]
     assert len(fake_persisting.calls) == 2  # retried once for missing demo label
     assert fallback_syn["origin"] == "template"
     assert prompts.has_demo_label_first_sentence(fallback_syn["text"])
 
-    # LLM path: adding the demo label on retry is accepted as LLM output.
     def labeled_on_retry(messages):
-        prefix = (
-            "Ini contoh demo Mr A, bukan hasil terukur. "
-            if locale == "id"
-            else "This is the Mr. A demo example, not measured live results. "
-        )
-        return prefix + unlabeled(messages)
+        return "This is the Arjun demo example, not measured live results. " + unlabeled(messages)
 
     fake_fixed = FakeLLM(unlabeled, labeled_on_retry)
-    ok_syn = _run(region, fake_fixed, data_mode="mock", demo_preset=True, locale=locale)[-1]["data"]["synthesis"]
+    ok_syn = _run(region, fake_fixed, data_mode="mock", demo_preset=True, locale="en")[-1]["data"]["synthesis"]
     assert ok_syn["origin"] == "llm"
     assert prompts.has_demo_label_first_sentence(ok_syn["text"])
 
@@ -618,12 +553,9 @@ def test_the_chat_uses_the_usual_chain_without_a_model_or_key_of_its_own(monkeyp
 @pytest.mark.parametrize(
     ("text", "wrong"),
     [
-        ("0 bimbel terpetakan dibandingkan 12 di masing-masing dari 12 area serupa yang memiliki lebih banyak.", True),
         ("There are 12 in each of the 12 similar areas.", True),
-        ("12 dari 12 area serupa memiliki lebih banyak bimbel.", False),
-        ("Dibanding 12 area serupa yang masing-masing punya lebih banyak bimbel, di sini belum ada.", False),
         ("All 12 similar areas have more, and each open day needs 11 customers.", False),
-        ("Ke-12 area mirip punya lebih banyak; rata-rata 12,7.", False),
+        ("All 12 comparable neighbourhoods have more; average 12.7.", False),
     ],
 )
 def test_areas_counted_as_shops_are_caught(text, wrong):

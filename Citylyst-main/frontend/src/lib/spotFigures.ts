@@ -10,7 +10,7 @@ import type {
   Locale,
   RankingBasis,
   RecommendationItem,
-} from "@/types/citylyst";
+} from "@/types/launchgrid";
 
 /** Everything a person can change about one spot, wherever they changed it. */
 export interface SpotScenario {
@@ -35,9 +35,9 @@ export interface SpotFigures {
   /** That number as a share of the residents in reach, in percent (0 when nobody is mapped). */
   sharePct: number;
   hasResidents: boolean;
-  capitalIdr: number;
+  capitalInr: number;
   /** Rent, wages, utilities and the owner's own income for one month. */
-  monthlyCostsIdr: number;
+  monthlyCostsInr: number;
   stress: FinancialStressReport;
   /** Rivals in reach: the mapped count, corrected by the survey. */
   existing: number;
@@ -56,7 +56,7 @@ export interface SpotFigures {
 export function spotFigures(item: RecommendationItem, scenario: SpotScenario = {}): SpotFigures {
   const { overrides, findings, allocation, locale = "en" } = scenario;
   const basis = effectiveBasis(item, scenario.basis);
-  const inputs = mergeBreakEvenInputs(item.break_even_defaults, overrides, findings?.actual_monthly_rent_idr);
+  const inputs = mergeBreakEvenInputs(item.break_even_defaults, overrides, findings?.actual_monthly_rent_inr);
   const result = requiredCustomers(inputs);
   const calibration =
     findings && hasFieldChanges(findings) ? computeCalibration(item, findings, overrides, scenario.basis, locale) : null;
@@ -69,8 +69,8 @@ export function spotFigures(item: RecommendationItem, scenario: SpotScenario = {
     perDay: Math.ceil(result.perDay),
     sharePct: result.sharePct,
     hasResidents: inputs.catchment_population > 0,
-    capitalIdr: inputs.initial_capital_idr,
-    monthlyCostsIdr: stress.monthlyOperatingBurnIdr,
+    capitalInr: inputs.initial_capital_inr,
+    monthlyCostsInr: stress.monthlyOperatingBurnInr,
     stress,
     existing,
     expected: item.scores.expected_count,

@@ -5,8 +5,8 @@ youth 15–24, elderly 60+, children under five, women and men. It is read windo
 public cloud-optimised GeoTIFFs, so nothing country-sized is downloaded; each clip is cached under
 data/raw/hrsl/ and logged in the raw-data manifest.
 
-Totals are rescaled per regency/city to the BPS 2020 figures in OCHA COD-PS. When a BPS WebAPI key is
-available (Phase 1+), kecamatan totals for the current year replace this calibration.
+Totals are rescaled per regency/city to the Census of India 2020 figures in OCHA Census Pop. When a Census of India WebAPI key is
+available (Phase 1+), zone totals for the current year replace this calibration.
 """
 
 from __future__ import annotations
@@ -80,11 +80,11 @@ def _cell_sums(data: np.ndarray, transform: rasterio.Affine, res: int) -> pd.Ser
 
 
 def _bps_2020_adm2() -> pd.DataFrame:
-    meta = load_sources()["cod_ps"]
+    meta = load_sources()["census_india"]
     path = download(
         meta["download_url"],
-        raw_dir("cod_ps") / "idn_admpop_adm2_2020_v3.csv",
-        source_id="cod_ps",
+        raw_dir("census_india") / "idn_admpop_adm2_2020_v3.csv",
+        source_id="census_india",
         license=meta["license"],
         version=meta["version"],
     )
@@ -108,14 +108,14 @@ def run(region: Region) -> None:
         pop[column] = pop["h3_index"].map(sums).fillna(0.0)
         print(f"  {layer}: {data.shape[1]}×{data.shape[0]} px, {pop[column].sum():,.0f} people in study grid")
 
-    # Calibrate to the BPS total. Only the core regency/city lies entirely inside the grid, so its factor
-    # (BPS total / HRSL total) is applied to the whole study area, buffer included.
-    bps = _bps_2020_adm2()
-    core_codes = [f"ID{c.bps_code}" for c in region.core]
-    target = float(bps.loc[bps["adm2_pcode"].isin(core_codes), "bps_2020"].sum())
+    # Calibrate to the Census of India total. Only the core regency/city lies entirely inside the grid, so its factor
+    # (Census of India total / HRSL total) is applied to the whole study area, buffer included.
+    census = _bps_2020_adm2()
+    core_codes = [f"ID{c.census_code}" for c in region.core]
+    target = float(census.loc[census["adm2_pcode"].isin(core_codes), "bps_2020"].sum())
     year = 2020
     if region.population.get("total"):
-        # A newer official total beats the 2020 projection (Lumajang's was 7 % under its own census).
+        # A newer official total beats the 2020 projection (Hyderabad's was 7 % under its own census).
         target, year = float(region.population["total"]), int(region.population["year"])
     core_mask = pop["adm2_pcode"].isin(core_codes)
     hrsl_core = float(pop.loc[core_mask, "pop_total"].sum())
@@ -125,4 +125,4 @@ def run(region: Region) -> None:
     pop["calibration_factor"] = factor
 
     pop.drop(columns=["adm2_pcode", "in_core"]).to_parquet(out / "population_hex.parquet", index=False)
-    print(f"  HRSL core total {hrsl_core:,.0f} → BPS {year} {target:,.0f} (factor {factor:.3f})")
+    print(f"  HRSL core total {hrsl_core:,.0f} → Census of India {year} {target:,.0f} (factor {factor:.3f})")

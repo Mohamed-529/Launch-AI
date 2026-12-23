@@ -6,7 +6,7 @@ import { cx } from "@/components/blueprint/primitives";
 import { formatTypical } from "@/lib/format";
 import { roomLabel, type RoomLevel } from "@/lib/ranking";
 import { useI18n } from "@/lib/useI18n";
-import type { LngLat } from "@/types/citylyst";
+import type { LngLat } from "@/types/launchgrid";
 import { CALLOUT_H, CALLOUT_W, LEADER_H, LEADER_W } from "./calloutPlacement";
 
 /**
@@ -56,7 +56,7 @@ export function HexCallout({
 }) {
   const left = side === "left";
   const down = rise === "down";
-  const { locale, bi } = useI18n();
+  const { locale } = useI18n();
   const [revealed, setRevealed] = useState(false);
   useEffect(() => {
     if (hidden || revealed) return;
@@ -111,10 +111,10 @@ export function HexCallout({
               animationDelay: `${CARD_DELAY_MS}ms`,
             }}
           >
-            {/* Two lines rather than an ellipsis: "#1 · TOKO KELONTONG (GROCERY)" loses the word that explains it. */}
+            {/* Two lines rather than an ellipsis: "#1 · KIRANA & GROCERY STORE" loses the word that explains it. */}
             <p className="mono-label line-clamp-2 break-words text-signal-text">{title}</p>
             <p className="mt-0.5 font-mono text-[11.5px] leading-tight text-ink">
-              {existing} {bi("here", "di sini")} · ~{formatTypical(expected)} {bi("typical", "area mirip")}
+              {existing} {"here"} · ~{formatTypical(expected)} {"typical"}
             </p>
             <p className="truncate font-mono text-[11.5px] leading-tight text-ink-2">
               {roomLabel(room, locale, true)}

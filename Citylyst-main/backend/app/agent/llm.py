@@ -19,7 +19,7 @@ from openai import AsyncOpenAI
 
 from app.config import Settings, get_settings
 
-log = logging.getLogger("citylyst.agent")
+log = logging.getLogger("launchgrid.agent")
 
 BASE_URLS = {
     "openai": None,
@@ -227,7 +227,7 @@ def _provider(settings: Settings, name: str, model: str, effort: str, share: flo
         # Route only to providers that support every parameter we send (tools, tool_choice).
         extra["extra_body"] = {"provider": {"require_parameters": True}}
         client = AsyncOpenAI(
-            api_key=key, base_url=BASE_URLS[name], max_retries=1, default_headers={"X-Title": "Citylyst"}
+            api_key=key, base_url=BASE_URLS[name], max_retries=1, default_headers={"X-Title": "LaunchGrid"}
         )
     return Provider(name=name, model=model, client=client, timeout_s=settings.llm_timeout_s, extra=extra, share=share)
 

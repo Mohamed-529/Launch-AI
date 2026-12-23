@@ -1,4 +1,4 @@
-import type { LngLat, NearAnchorType, UserProfile } from "@/types/citylyst";
+import type { LngLat, NearAnchorType, UserProfile } from "@/types/launchgrid";
 
 /**
  * What the person told the app about their plan: budget, profile (own premises and rent included), the area and
@@ -9,7 +9,7 @@ import type { LngLat, NearAnchorType, UserProfile } from "@/types/citylyst";
  */
 export interface StoredScenario {
   city: string;
-  budgetIdr: number;
+  budgetInr: number;
   queryText: string;
   profile: UserProfile;
   maxDistanceKm: number;
@@ -23,7 +23,7 @@ export interface StoredScenario {
   desertBusinessId: string | null;
 }
 
-const KEY = "citylyst.scenario.v1";
+const KEY = "launchgrid.scenario.v1";
 
 export function saveScenario(scenario: StoredScenario): void {
   try {
@@ -47,7 +47,7 @@ export function loadScenario(city: string): Partial<StoredScenario> | null {
     const raw = window.sessionStorage.getItem(KEY);
     if (!raw) return null;
     const stored = JSON.parse(raw) as StoredScenario;
-    if (!stored || typeof stored.budgetIdr !== "number" || !stored.profile) return null;
+    if (!stored || typeof stored.budgetInr !== "number" || !stored.profile) return null;
     return scenarioForCity(stored, city);
   } catch {
     return null;

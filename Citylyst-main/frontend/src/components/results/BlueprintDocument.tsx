@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckSquare, Eye, Printer, ShieldCheck, Sparkles, Square } from "lucide-react";
 import { AdvisorText } from "@/components/agent/AdvisorText";
 import { Button, FixtureBadge, MonoLabel, SourceTag, cx } from "@/components/blueprint/primitives";
-import { BrandMark, LocaleToggle } from "@/components/layout/TopNav";
+import { BrandMark } from "@/components/layout/TopNav";
 import {
   documentFileName,
   paybackLabel,
@@ -14,7 +14,7 @@ import {
   sectionNumbers,
 } from "@/lib/businessDoc";
 import { buildLaunchRoadmap, loadBlueprintSnapshot, saveBlueprintSnapshot, spotStorageKey } from "@/lib/calibration";
-import { formatDecimal, formatDistance, formatIdr, formatInt, formatPct, formatTypical } from "@/lib/format";
+import { formatDecimal, formatDistance, formatInr, formatInt, formatPct, formatTypical } from "@/lib/format";
 import { loadSavedLocale, staffRoleLabel } from "@/lib/i18n";
 import {
   localizeChecklistItem,
@@ -27,27 +27,21 @@ import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { DocumentRevisionPanel } from "./DocumentRevisionPanel";
 import { ShareSpotButton } from "./ShareSpotButton";
-import type { BlueprintSnapshot, DocumentSectionId, Locale, PermitRiskLevel, PlanScenarioId } from "@/types/citylyst";
+import type { BlueprintSnapshot, DocumentSectionId, Locale, PermitRiskLevel, PlanScenarioId } from "@/types/launchgrid";
 
 const RISK_COPY: Record<Locale, Record<PermitRiskLevel, string>> = {
   en: {
-    low: "Low risk · NIB only",
-    medium_low: "Medium-low · NIB + self-declared standard",
-    medium_high: "Medium-high · NIB + verified standard",
-    high: "High risk · NIB + full operating permit",
-  },
-  id: {
-    low: "Risiko rendah · cukup NIB",
-    medium_low: "Menengah rendah · NIB + standar mandiri",
-    medium_high: "Menengah tinggi · NIB + standar terverifikasi",
-    high: "Risiko tinggi · NIB + izin usaha penuh",
+    low: "Low tier · Udyam Registration + Shops & Establishment",
+    medium_low: "Medium-low · Udyam Registration + municipal Trade Licence / FSSAI Basic",
+    medium_high: "Medium-high · Udyam Registration + State FSSAI / SPCB clearance",
+    high: "High tier · Udyam Registration + mandatory statutory licence",
   },
 };
 
-const SCENARIO_COPY: Record<PlanScenarioId, { en: string; id: string }> = {
-  conservative: { en: "Below target (75%)", id: "Di bawah target (75%)" },
-  base: { en: "On target", id: "Sesuai target" },
-  optimistic: { en: "Above target (130%)", id: "Di atas target (130%)" },
+const SCENARIO_COPY: Record<PlanScenarioId, { en: string }> = {
+  conservative: { en: "Below target (75%)" },
+  base: { en: "On target" },
+  optimistic: { en: "Above target (130%)" },
 };
 
 function renderBold(text: string) {
@@ -92,7 +86,7 @@ function StrategyText({ text }: { text: string }) {
 export function BlueprintDocument() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
-  const { locale, t, bi, bizName } = useI18n();
+  const { locale, t, bizName } = useI18n();
   const [snapshot, setSnapshot] = useState<BlueprintSnapshot | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [undoStack, setUndoStack] = useState<BlueprintSnapshot[]>([]);
@@ -117,7 +111,7 @@ export function BlueprintDocument() {
       })
     : null;
 
-  // Browsers name the saved PDF after the page title: Business-Plan-Laundry-Lumajang.pdf. The route's
+  // Browsers name the saved PDF after the page title: Business-Plan-Laundry-Hyderabad.pdf. The route's
   // metadata is streamed in after hydration and puts its own title back, so the title is watched and set
   // again whenever <head> changes, and once more just before printing.
   useEffect(() => {
@@ -133,7 +127,7 @@ export function BlueprintDocument() {
       observer.disconnect();
       window.removeEventListener("beforeprint", apply);
       // Back on the map the tab must not keep the name of the PDF.
-      document.title = "Citylyst";
+      document.title = "LaunchGrid";
     };
   }, [fileName]);
 
@@ -168,7 +162,7 @@ export function BlueprintDocument() {
     return (
       <div className="bp-grid flex min-h-dvh items-center justify-center bg-canvas p-6">
         <p className="mono-label bp-pulse text-ink-3">
-          {bi("Preparing the business plan…", "Menyiapkan dokumen rencana bisnis…")}
+          {"Preparing the business plan…"}
         </p>
       </div>
     );
@@ -179,23 +173,16 @@ export function BlueprintDocument() {
       <div className="bp-grid flex min-h-dvh flex-col items-center justify-center bg-canvas p-6 text-center">
         <div className="max-w-md border border-strong bg-surface p-6">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <MonoLabel tone="signal">{bi("No document found", "Belum ada dokumen tersimpan")}</MonoLabel>
-            <LocaleToggle />
+            <MonoLabel tone="signal">{"No document found"}</MonoLabel>
           </div>
           <h1 className="mt-2 text-[20px] font-semibold text-ink">
-            {bi("Open a spot first to build its business plan", "Buka lokasi terlebih dahulu untuk menyusun rencana bisnisnya")}
+            {"Open a spot first to build its business plan"}
           </h1>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-            {bi(
-              <>
+            {<>
                 Select any recommendation in the workspace or your Shortlist, or ask the AI for a business plan, then
                 click <strong>Export</strong>.
-              </>,
-              <>
-                Pilih salah satu rekomendasi di peta atau Daftar Simpanan, atau minta AI menyusun rencana bisnis, lalu
-                klik <strong>Ekspor</strong>.
-              </>,
-            )}
+              </>}
           </p>
           <div className="mt-4">
             <Link
@@ -203,7 +190,7 @@ export function BlueprintDocument() {
               className="inline-flex h-9 items-center gap-1.5 rounded-bp border border-strong bg-signal px-3.5 text-[13px] font-medium text-ink hover:bg-signal-dark hover:text-surface"
             >
               <ArrowLeft aria-hidden size={14} />
-              {bi("Return to workspace", "Kembali ke peta")}
+              {"Return to workspace"}
             </Link>
           </div>
         </div>
@@ -216,8 +203,8 @@ export function BlueprintDocument() {
   // Sliders, survey and AI revisions in one set of inputs, through the same function as the card on the map.
   const costs = { ...breakEvenOverrides, ...snapshot.planOverrides };
   const findings =
-    fieldFindings && fieldFindings.actual_monthly_rent_idr !== null && typeof costs.monthly_rent_idr === "number"
-      ? { ...fieldFindings, actual_monthly_rent_idr: costs.monthly_rent_idr }
+    fieldFindings && fieldFindings.actual_monthly_rent_inr !== null && typeof costs.monthly_rent_inr === "number"
+      ? { ...fieldFindings, actual_monthly_rent_inr: costs.monthly_rent_inr }
       : fieldFindings;
   const figures = spotFigures(item, {
     overrides: costs,
@@ -233,8 +220,8 @@ export function BlueprintDocument() {
       ? { ...figures.calibration, synthesis: snapshot.calibration.synthesis }
       : figures.calibration;
   const hasResidents = effectiveBe.catchment_population > 0;
-  const roadmap = buildLaunchRoadmap(item, perDay, calibration, locale, figures.inputs.monthly_rent_idr === 0);
-  const generatedDate = new Date(snapshot.createdAt).toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {
+  const roadmap = buildLaunchRoadmap(item, perDay, calibration, locale, figures.inputs.monthly_rent_inr === 0);
+  const generatedDate = new Date(snapshot.createdAt).toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -243,7 +230,7 @@ export function BlueprintDocument() {
   const checkedSet = new Set(fieldFindings?.checked_items ?? []);
   const closedSet = new Set(fieldFindings?.closed_competitor_ids ?? []);
   const opportunityScore = figures.index;
-  const kecamatan = plan?.kecamatan ?? item.kecamatan ?? null;
+  const zone = plan?.zone ?? item.zone ?? null;
 
   const hasContent: Partial<Record<DocumentSectionId, boolean>> = {
     plan: Boolean(plan),
@@ -261,18 +248,18 @@ export function BlueprintDocument() {
 
   const allocStatusLabel =
     stress.allocation.status === "healthy"
-      ? bi("healthy", "sehat")
+      ? "healthy"
       : stress.allocation.status === "tight"
-        ? bi("tight", "tipis")
-        : bi("underfunded", "kurang modal");
+        ? "tight"
+        : "underfunded";
 
   const capitalRows = [
-    { label: t("be.leaseDeposit"), idr: stress.allocation.leaseDepositIdr },
-    { label: t("be.equipment"), idr: stress.allocation.equipmentFitoutIdr },
-    { label: t("be.initialStock"), idr: stress.allocation.initialStockIdr },
-    { label: t("be.cashBuffer"), idr: stress.allocation.workingCapitalIdr },
+    { label: t("be.leaseDeposit"), inr: stress.allocation.leaseDepositInr },
+    { label: t("be.equipment"), inr: stress.allocation.equipmentFitoutInr },
+    { label: t("be.initialStock"), inr: stress.allocation.initialStockInr },
+    { label: t("be.cashBuffer"), inr: stress.allocation.workingCapitalInr },
   ];
-  const signedIdr = (v: number) => (v < 0 ? `−${formatIdr(Math.abs(v))}` : formatIdr(v));
+  const signedInr = (v: number) => (v < 0 ? `−${formatInr(Math.abs(v))}` : formatInr(v));
 
   const market = plan?.market;
   const { existing, expected, room } = figures;
@@ -296,19 +283,10 @@ export function BlueprintDocument() {
   // Said as a comparison, never as "room for N more": the count in similar areas is not a capacity.
   const implication =
     room === "roomier"
-      ? bi(
-          `Similar areas have about ${formatTypical(expected)} such businesses and this one has ${formatInt(existing)}, so rivalry is lighter here. That does not say how many more would survive: lead with a service the nearest rivals do not offer.`,
-          `Area mirip punya sekitar ${formatTypical(expected)} usaha sejenis, sedangkan di sini ada ${formatInt(existing)}, jadi persaingannya lebih longgar. Ini bukan jaminan berapa usaha lagi yang bisa hidup: tonjolkan layanan yang belum ditawarkan pesaing terdekat.`,
-        )
+      ? `Similar areas have about ${formatTypical(expected)} such businesses and this one has ${formatInt(existing)}, so rivalry is lighter here. That does not say how many more would survive: lead with a service the nearest rivals do not offer.`
       : room === "crowded"
-        ? bi(
-            `This catchment already holds more such businesses than similar areas (${formatInt(existing)} against about ${formatTypical(expected)}). Enter only with a clear difference in price, hours or service.`,
-            `Di sini sudah lebih padat daripada area mirip (${formatInt(existing)} dibanding sekitar ${formatTypical(expected)}). Masuk hanya dengan pembeda yang jelas: harga, jam buka, atau layanan.`,
-          )
-        : bi(
-            "Supply matches what similar areas carry: the difference will come from service quality and visibility.",
-            "Jumlah usaha setara dengan area mirip: pembeda akan datang dari kualitas layanan dan visibilitas.",
-          );
+        ? `This catchment already holds more such businesses than similar areas (${formatInt(existing)} against about ${formatTypical(expected)}). Enter only with a clear difference in price, hours or service.`
+        : "Supply matches what similar areas carry: the difference will come from service quality and visibility.";
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-canvas pb-12 text-ink print:bg-white print:pb-0">
@@ -323,14 +301,13 @@ export function BlueprintDocument() {
             {t("bp.back")}
           </Link>
           <p className="hidden text-[12px] text-ink-3 sm:block">
-            {bi("A4 layout · Choose “Save as PDF” in the print dialog", "Tata letak A4 · Pilih “Simpan sebagai PDF” saat mencetak")}
+            {"A4 layout · Choose “Save as PDF” in the print dialog"}
           </p>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <LocaleToggle />
-            <ShareSpotButton item={item} cityId={snapshot.city} budget={snapshot.budgetIdr} basis={snapshot.rankingBasis} />
+            <ShareSpotButton item={item} cityId={snapshot.city} budget={snapshot.budgetInr} basis={snapshot.rankingBasis} />
             <Button size="sm" variant="primary" onClick={exportPdf}>
               <Printer aria-hidden size={13} strokeWidth={1.75} />
-              {bi("Export PDF", "Ekspor PDF")}
+              {"Export PDF"}
             </Button>
           </div>
         </div>
@@ -341,11 +318,8 @@ export function BlueprintDocument() {
         <div className="flex items-start gap-2 border border-blueprint/30 bg-surface px-3 py-2 text-[12px] leading-relaxed text-ink-2">
           <Eye aria-hidden size={14} className="mt-0.5 shrink-0 text-blueprint" />
           <p>
-            <strong className="text-ink">{bi("Document preview.", "Pratinjau dokumen.")}</strong>{" "}
-            {bi(
-              "Review every section, ask the AI to revise figures, sections or the strategy, then export. The PDF is saved as",
-              "Tinjau setiap bagian, minta AI merevisi angka, bagian, atau strategi, lalu ekspor. PDF tersimpan sebagai",
-            )}{" "}
+            <strong className="text-ink">{"Document preview."}</strong>{" "}
+            {"Review every section, ask the AI to revise figures, sections or the strategy, then export. The PDF is saved as"}{" "}
             <span className="font-mono text-ink">{fileName}.pdf</span>
           </p>
         </div>
@@ -372,11 +346,11 @@ export function BlueprintDocument() {
               <div className="flex items-center gap-2.5">
                 <BrandMark size={24} />
                 <div>
-                  <p className="text-[14px] font-bold tracking-[0.06em] text-ink">CITYLYST</p>
+                  <p className="text-[14px] font-bold tracking-[0.06em] text-ink">LAUNCHGRID</p>
                   <p className="mono-label text-ink-3">
                     {planShown
-                      ? bi("Business Plan & 30-Day Launch Blueprint", "Rencana Bisnis & Blueprint Peluncuran 30 Hari")
-                      : bi("Business Location Analysis & Launch Blueprint", "Analisis Lokasi Usaha & Blueprint Peluncuran")}
+                      ? "Business Plan & 30-Day Launch Blueprint"
+                      : "Business Location Analysis & Launch Blueprint"}
                   </p>
                 </div>
               </div>
@@ -384,14 +358,14 @@ export function BlueprintDocument() {
                 <div className="flex items-center justify-end gap-2">
                   {snapshot.isFixture && <FixtureBadge locale={locale} />}
                   <span>
-                    {bi("Generated", "Dibuat")} {generatedDate}
+                    {"Generated"} {generatedDate}
                   </span>
                 </div>
                 <p className="mt-0.5 text-ink-3">
                   {snapshot.cityLabel} · H3 {item.h3_index}
                 </p>
                 <p className="text-ink-3">
-                  {bi("Coords:", "Koordinat:")} {item.centroid[1].toFixed(5)}, {item.centroid[0].toFixed(5)}
+                  {"Coords:"} {item.centroid[1].toFixed(5)}, {item.centroid[0].toFixed(5)}
                 </p>
               </div>
             </header>
@@ -399,18 +373,18 @@ export function BlueprintDocument() {
             {/* Spot Title + Decision Status */}
             <section className="mt-4 flex flex-wrap items-start justify-between gap-4">
               <div>
-                <MonoLabel tone="signal">{bi("Candidate business & neighborhood", "Kandidat usaha & lingkungan")}</MonoLabel>
+                <MonoLabel tone="signal">{"Candidate business & neighborhood"}</MonoLabel>
                 <h1 className="mt-0.5 text-[24px] font-bold leading-tight tracking-tight text-ink">
                   {displayName} — {item.area_name}
                 </h1>
                 <p className="mt-1 text-[13px] text-ink-2">
-                  {kecamatan ? `Kec. ${kecamatan} · ` : ""}
-                  {bi("Catchment radius", "Radius jangkauan")} {formatDistance(item.catchment_radius_m)} ·{" "}
-                  {bi("Pattern:", "Pola:")}{" "}
+                  {zone ? `Kec. ${zone} · ` : ""}
+                  {"Catchment radius"} {formatDistance(item.catchment_radius_m)} ·{" "}
+                  {"Pattern:"}{" "}
                   {item.competition_pattern === "clustered"
-                    ? bi("Thrives in busy hubs", "Tumbuh di pusat ramai")
-                    : bi("Less rivalry is better", "Lebih sepi pesaing lebih baik")}{" "}
-                  · KBLI <span className="font-mono font-medium text-ink">{item.permit.kbli_code}</span>
+                    ? "Thrives in busy hubs"
+                    : "Less rivalry is better"}{" "}
+                  · NIC 2008 <span className="font-mono font-medium text-ink">{item.permit.nic_code}</span>
                 </p>
               </div>
               <div
@@ -425,15 +399,15 @@ export function BlueprintDocument() {
                     : "border-strong bg-canvas",
                 )}
               >
-                <p className="mono-label text-[9.5px] text-ink-3">{bi("Decision status", "Status keputusan")}</p>
+                <p className="mono-label text-[9.5px] text-ink-3">{"Decision status"}</p>
                 <p className="mt-0.5 font-mono text-[14px] font-bold uppercase text-ink">
                   {calibration
                     ? calibration.verdict === "reconsider"
-                      ? bi("RECONSIDER", "PERTIMBANGKAN ULANG")
+                      ? "RECONSIDER"
                       : calibration.verdict === "go"
-                        ? bi("GO · VERIFIED", "LANJUT · TERVERIFIKASI")
-                        : bi("CAUTION", "HATI-HATI")
-                    : bi("PRE-SURVEY LEAD", "PELUANG PRA-SURVEI")}
+                        ? "GO · VERIFIED"
+                        : "CAUTION"
+                    : "PRE-SURVEY LEAD"}
                 </p>
               </div>
             </section>
@@ -441,12 +415,12 @@ export function BlueprintDocument() {
             {calibration && (
               <section className="bp-avoid-break mt-3 border-l-2 border-strong bg-canvas px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <MonoLabel tone="ink">{bi("Field calibration summary", "Ringkasan kalibrasi lapangan")}</MonoLabel>
+                  <MonoLabel tone="ink">{"Field calibration summary"}</MonoLabel>
                   <span className="mono-label inline-flex items-center gap-1 text-fit">
                     <ShieldCheck aria-hidden size={11} />
                     {calibration.synthesis.origin === "llm"
-                      ? bi("Numbers verified", "Angka terverifikasi")
-                      : bi("Direct from math", "Hitungan langsung")}
+                      ? "Numbers verified"
+                      : "Direct from math"}
                   </span>
                 </div>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-ink">{calibration.synthesis.text}</p>
@@ -456,51 +430,42 @@ export function BlueprintDocument() {
             {/* Spatial opportunity */}
             {show("opportunity") && (
               <section className="bp-avoid-break mt-5">
-                {heading("opportunity", bi("Spatial opportunity & calibration math", "Peluang spasial & hitungan kalibrasi"))}
+                {heading("opportunity", "Spatial opportunity & calibration math")}
                 <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="border border-hairline bg-canvas p-2.5">
-                    <p className="mono-label text-[9.5px] text-ink-3">{bi("Demand score", "Skor permintaan")}</p>
+                    <p className="mono-label text-[9.5px] text-ink-3">{"Demand score"}</p>
                     <p className="mt-1 font-mono text-[20px] font-bold text-ink">{figures.demand}/100</p>
                     <p className="font-mono text-[10px] text-ink-3">
-                      {bi(
-                        `beats ${figures.demand}% of the city's areas`,
-                        `mengungguli ${figures.demand}% area kota`,
-                      )}
+                      {`beats ${figures.demand}% of the city's areas`}
                     </p>
                   </div>
                   <div className="border border-hairline bg-canvas p-2.5">
-                    <p className="mono-label text-[9.5px] text-ink-3">{bi("Peer benchmark", "Patokan area mirip")}</p>
+                    <p className="mono-label text-[9.5px] text-ink-3">{"Peer benchmark"}</p>
                     <p className="mt-1 font-mono text-[20px] font-bold text-ink">
                       {formatTypical(item.scores.expected_count)}
                     </p>
                     <p className="font-mono text-[10px] text-ink-3">
-                      {bi(
-                        `avg of ${item.comparable_areas.peer_count} similar areas`,
-                        `rata-rata ${item.comparable_areas.peer_count} area mirip`,
-                      )}
+                      {`avg of ${item.comparable_areas.peer_count} similar areas`}
                     </p>
                   </div>
                   <div className="border border-hairline bg-canvas p-2.5">
-                    <p className="mono-label text-[9.5px] text-ink-3">{bi("Existing rivals", "Pesaing tercatat")}</p>
+                    <p className="mono-label text-[9.5px] text-ink-3">{"Existing rivals"}</p>
                     <p className="mt-1 font-mono text-[20px] font-bold text-ink">
                       {formatInt(existing)}
                     </p>
                     <p className="font-mono text-[10px] text-ink-3">
                       {calibration
-                        ? bi(
-                            `mapped ${calibration.raw_existing} (+${calibration.extra_unmapped_competitors} / −${calibration.closed_mapped_count})`,
-                            `di peta ${calibration.raw_existing} (+${calibration.extra_unmapped_competitors} / −${calibration.closed_mapped_count})`,
-                          )
-                        : bi("mapped in open data", "tercatat di data terbuka")}
+                        ? `mapped ${calibration.raw_existing} (+${calibration.extra_unmapped_competitors} / −${calibration.closed_mapped_count})`
+                        : "mapped in open data"}
                     </p>
                   </div>
                   <div className="border border-strong bg-signal-soft p-2.5">
                     <p className="mono-label text-[9.5px] text-ink-3">
-                      {bi("Rivals vs similar areas", "Pesaing vs area mirip")}
+                      {"Rivals vs similar areas"}
                     </p>
                     <p className="mt-1 text-[15px] font-bold leading-tight text-ink">{roomLabel(room, locale, true)}</p>
                     <p className="font-mono text-[10px] text-ink-3">
-                      {calibration ? bi("after your survey", "setelah surveimu") : bi("from open data", "dari data terbuka")}
+                      {calibration ? "after your survey" : "from open data"}
                     </p>
                   </div>
                 </div>
@@ -508,19 +473,16 @@ export function BlueprintDocument() {
                 {opportunityScore !== null && (
                   <p className="mt-2 text-[11.5px] leading-snug text-ink-2">
                     <span className="font-mono font-semibold text-ink">
-                      {bi("Opportunity index", "Indeks peluang")} {opportunityScore}/100
+                      {"Opportunity index"} {opportunityScore}/100
                     </span>{" "}
                     —{" "}
-                    {bi(
-                      "one ranking that weighs market room, demand, payback, capital fit, purchasing power, ease of entry and data confidence.",
-                      "satu peringkat yang menimbang ruang pasar, permintaan, balik modal, kecocokan modal, daya beli, kemudahan masuk, dan keyakinan data.",
-                    )}
+                    {"one ranking that weighs market room, demand, payback, capital fit, purchasing power, ease of entry and data confidence."}
                   </p>
                 )}
 
                 {item.comparable_areas.top_factors.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap gap-2 text-[11.5px] text-ink-2">
-                    <span className="mono-label text-ink-3">{bi("Top demand drivers:", "Faktor pendorong utama:")}</span>
+                    <span className="mono-label text-ink-3">{"Top demand drivers:"}</span>
                     {item.comparable_areas.top_factors.slice(0, 4).map((f) => {
                       const lf = localizeFactor(f.factor, f.value_label, locale);
                       return (
@@ -540,109 +502,94 @@ export function BlueprintDocument() {
             {/* Business plan: capital, monthly costs, unit economics, scenarios */}
             {planShown && plan && (
               <section className="mt-5">
-                {heading("plan", bi("Business plan: capital, monthly costs & scenarios", "Rencana bisnis: modal, biaya bulanan & skenario"))}
+                {heading("plan", "Business plan: capital, monthly costs & scenarios")}
                 <p className="mt-2 text-[12.5px] leading-relaxed text-ink">
-                  {bi(
-                    <>
+                  {<>
                       {displayName} at {item.area_name}
-                      {kecamatan ? `, Kec. ${kecamatan}` : ""}, {snapshot.cityLabel}. Start-up capital{" "}
-                      <strong>{formatIdr(effectiveBe.initial_capital_idr)}</strong> against a budget of{" "}
-                      {formatIdr(plan.capital.budget_idr)}
-                      {plan.capital.budget_left_idr >= 0
-                        ? plan.capital.budget_left_idr > 0
-                          ? `; ${formatIdr(plan.capital.budget_left_idr)} of it is outside this plan.`
+                      {zone ? `, Kec. ${zone}` : ""}, {snapshot.cityLabel}. Start-up capital{" "}
+                      <strong>{formatInr(effectiveBe.initial_capital_inr)}</strong> against a budget of{" "}
+                      {formatInr(plan.capital.budget_inr)}
+                      {plan.capital.budget_left_inr >= 0
+                        ? plan.capital.budget_left_inr > 0
+                          ? `; ${formatInr(plan.capital.budget_left_inr)} of it is outside this plan.`
                           : "."
-                        : ` (${formatIdr(-plan.capital.budget_left_idr)} short).`}{" "}
-                      This type usually needs {formatIdr(plan.capital.type_range_idr[0] ?? 0)}–
-                      {formatIdr(plan.capital.type_range_idr[1] ?? 0)}.
-                    </>,
-                    <>
-                      {displayName} di {item.area_name}
-                      {kecamatan ? `, Kec. ${kecamatan}` : ""}, {snapshot.cityLabel}. Modal awal{" "}
-                      <strong>{formatIdr(effectiveBe.initial_capital_idr)}</strong> dari dana{" "}
-                      {formatIdr(plan.capital.budget_idr)}
-                      {plan.capital.budget_left_idr >= 0
-                        ? plan.capital.budget_left_idr > 0
-                          ? `; ${formatIdr(plan.capital.budget_left_idr)} di antaranya di luar rencana ini.`
-                          : "."
-                        : ` (kurang ${formatIdr(-plan.capital.budget_left_idr)}).`}{" "}
-                      Usaha jenis ini biasanya butuh {formatIdr(plan.capital.type_range_idr[0] ?? 0)}–
-                      {formatIdr(plan.capital.type_range_idr[1] ?? 0)}.
-                    </>,
-                  )}
+                        : ` (${formatInr(-plan.capital.budget_left_inr)} short).`}{" "}
+                      This type usually needs {formatInr(plan.capital.type_range_inr[0] ?? 0)}–
+                      {formatInr(plan.capital.type_range_inr[1] ?? 0)}.
+                    </>}
                 </p>
 
                 <div className="bp-avoid-break mt-3 grid gap-3 sm:grid-cols-3">
                   <div className="border border-hairline bg-canvas p-2.5">
-                    <p className="mono-label text-[9.5px] text-ink-3">{bi("Start-up capital", "Kebutuhan modal awal")}</p>
+                    <p className="mono-label text-[9.5px] text-ink-3">{"Start-up capital"}</p>
                     <ul className="mt-1.5 space-y-1 font-mono text-[11px]">
                       {capitalRows.map((r) => (
                         <li key={r.label} className="flex justify-between gap-2">
                           <span className="font-sans text-ink-2">{r.label}</span>
-                          <span>{signedIdr(r.idr)}</span>
+                          <span>{signedInr(r.inr)}</span>
                         </li>
                       ))}
                       <li className="flex justify-between gap-2 border-t border-hairline pt-1 font-semibold">
                         <span className="font-sans text-ink">Total</span>
-                        <span>{formatIdr(effectiveBe.initial_capital_idr)}</span>
+                        <span>{formatInr(effectiveBe.initial_capital_inr)}</span>
                       </li>
                     </ul>
                   </div>
                   <div className="border border-hairline bg-canvas p-2.5">
-                    <p className="mono-label text-[9.5px] text-ink-3">{bi("Monthly operating costs", "Biaya operasional bulanan")}</p>
+                    <p className="mono-label text-[9.5px] text-ink-3">{"Monthly operating costs"}</p>
                     <ul className="mt-1.5 space-y-1 font-mono text-[11px]">
                       <li className="flex justify-between gap-2">
-                        <span className="font-sans text-ink-2">{bi("Rent", "Sewa tempat")}</span>
-                        <span>{formatIdr(effectiveBe.monthly_rent_idr)}</span>
+                        <span className="font-sans text-ink-2">{"Rent"}</span>
+                        <span>{formatInr(effectiveBe.monthly_rent_inr)}</span>
                       </li>
                       <li className="flex justify-between gap-2">
                         <span className="font-sans text-ink-2">
-                          {bi("Staff wages", "Gaji karyawan")}
-                          {effectiveBe.staff_count && effectiveBe.staff_monthly_idr
+                          {"Staff wages"}
+                          {effectiveBe.staff_count && effectiveBe.staff_monthly_inr
                             ? ` (${effectiveBe.staff_count} ${staffRoleLabel(effectiveBe.staff_role, locale)})`
                             : ""}
                         </span>
-                        <span>{formatIdr(effectiveBe.staff_monthly_idr ?? 0)}</span>
+                        <span>{formatInr(effectiveBe.staff_monthly_inr ?? 0)}</span>
                       </li>
                       <li className="flex justify-between gap-2">
-                        <span className="font-sans text-ink-2">{bi("Utilities & supplies", "Listrik, air & operasional")}</span>
-                        <span>{formatIdr(effectiveBe.other_monthly_costs_idr)}</span>
+                        <span className="font-sans text-ink-2">{"Utilities & supplies"}</span>
+                        <span>{formatInr(effectiveBe.other_monthly_costs_inr)}</span>
                       </li>
                       <li className="flex justify-between gap-2">
-                        <span className="font-sans text-ink-2">{bi("Owner take-home", "Gaji pemilik")}</span>
-                        <span>{effectiveBe.owner_income_idr ? formatIdr(effectiveBe.owner_income_idr) : bi("not included", "belum dihitung")}</span>
+                        <span className="font-sans text-ink-2">{"Owner take-home"}</span>
+                        <span>{effectiveBe.owner_income_inr ? formatInr(effectiveBe.owner_income_inr) : "not included"}</span>
                       </li>
                       <li className="flex justify-between gap-2 border-t border-hairline pt-1 font-semibold">
                         <span className="font-sans text-ink">Total</span>
-                        <span>{formatIdr(figures.monthlyCostsIdr)}</span>
+                        <span>{formatInr(figures.monthlyCostsInr)}</span>
                       </li>
                     </ul>
                   </div>
                   <div className="border border-hairline bg-canvas p-2.5">
-                    <p className="mono-label text-[9.5px] text-ink-3">{bi("Unit economics & break-even", "Unit ekonomi & titik impas")}</p>
+                    <p className="mono-label text-[9.5px] text-ink-3">{"Unit economics & break-even"}</p>
                     <ul className="mt-1.5 space-y-1 font-mono text-[11px]">
                       <li className="flex justify-between gap-2">
-                        <span className="font-sans text-ink-2">{bi("Avg. ticket", "Harga rata-rata")}</span>
-                        <span>{formatIdr(plan.unit_economics.avg_ticket_idr, { compact: false })}</span>
+                        <span className="font-sans text-ink-2">{"Avg. ticket"}</span>
+                        <span>{formatInr(plan.unit_economics.avg_ticket_inr, { compact: false })}</span>
                       </li>
                       <li className="flex justify-between gap-2">
-                        <span className="font-sans text-ink-2">{bi("Gross margin", "Margin kotor")}</span>
+                        <span className="font-sans text-ink-2">{"Gross margin"}</span>
                         <span>{plan.unit_economics.gross_margin_pct}%</span>
                       </li>
                       <li className="flex justify-between gap-2">
-                        <span className="font-sans text-ink-2">{bi("Operating break-even", "BEP operasional")}</span>
+                        <span className="font-sans text-ink-2">{"Operating break-even"}</span>
                         <span>
                           {plan.break_even.operating_customers_per_day !== null
-                            ? `${formatInt(plan.break_even.operating_customers_per_day)}/${bi("day", "hari")}`
+                            ? `${formatInt(plan.break_even.operating_customers_per_day)}/${"day"}`
                             : "—"}
                         </span>
                       </li>
                       <li className="flex justify-between gap-2 border-t border-hairline pt-1 font-semibold">
                         <span className="font-sans text-ink">
-                          {bi(`Payback in ${plan.break_even.payback_months_target} mo`, `Balik modal ${plan.break_even.payback_months_target} bln`)}
+                          {`Payback in ${plan.break_even.payback_months_target} mo`}
                         </span>
                         <span>
-                          {formatInt(perDay)}/{bi("day", "hari")}
+                          {formatInt(perDay)}/{"day"}
                         </span>
                       </li>
                     </ul>
@@ -654,12 +601,12 @@ export function BlueprintDocument() {
                     <thead>
                       <tr className="border-b border-strong text-left">
                         {[
-                          bi("Scenario", "Skenario"),
-                          bi("Cust./day", "Pelanggan/hari"),
-                          bi("% residents", "% warga"),
-                          bi("Revenue/mo", "Omzet/bln"),
-                          bi("Op. profit/mo", "Laba operasi/bln"),
-                          bi("Payback", "Balik modal"),
+                          "Scenario",
+                          "Cust./day",
+                          "% residents",
+                          "Revenue/mo",
+                          "Op. profit/mo",
+                          "Payback",
                         ].map((h, i) => (
                           <th
                             key={h}
@@ -678,17 +625,17 @@ export function BlueprintDocument() {
                           <td className="py-1 text-right font-mono text-ink-2">
                             {sc.share_of_residents_pct !== null ? formatPct(sc.share_of_residents_pct, 2) : "—"}
                           </td>
-                          <td className="py-1 text-right font-mono text-ink">{formatIdr(sc.monthly_revenue_idr)}</td>
+                          <td className="py-1 text-right font-mono text-ink">{formatInr(sc.monthly_revenue_inr)}</td>
                           <td
                             className={cx(
                               "py-1 text-right font-mono",
-                              sc.monthly_operating_profit_idr < 0 ? "text-avoid" : "text-ink",
+                              sc.monthly_operating_profit_inr < 0 ? "text-avoid" : "text-ink",
                             )}
                           >
-                            {signedIdr(sc.monthly_operating_profit_idr)}
+                            {signedInr(sc.monthly_operating_profit_inr)}
                           </td>
                           <td className="py-1 text-right font-mono text-ink">
-                            {paybackLabel(sc.payback_months, bi("mo", "bln"))}
+                            {paybackLabel(sc.payback_months, "mo")}
                           </td>
                         </tr>
                       ))}
@@ -696,10 +643,7 @@ export function BlueprintDocument() {
                   </table>
                 </div>
                 <p className="mt-1.5 text-[10.5px] leading-snug text-ink-3">
-                  {bi(
-                    `Scenario simulation on editable assumptions, not a revenue forecast. Target = the customers a day that win the capital back in ${plan.break_even.payback_months_target} months: what the shop needs, not what it will get. Same arithmetic as the AI chat.`,
-                    `Simulasi skenario berbasis asumsi yang bisa diubah, bukan ramalan omzet. Target = jumlah pelanggan per hari yang mengembalikan modal dalam ${plan.break_even.payback_months_target} bulan: yang dibutuhkan usaha, bukan yang pasti didapat. Rumus sama dengan chat AI.`,
-                  )}
+                  {`Scenario simulation on editable assumptions, not a revenue forecast. Target = the customers a day that win the capital back in ${plan.break_even.payback_months_target} months: what the shop needs, not what it will get. Same arithmetic as the AI chat.`}
                 </p>
               </section>
             )}
@@ -709,42 +653,33 @@ export function BlueprintDocument() {
               <section className="bp-avoid-break mt-5">
                 {heading(
                   "finance",
-                  bi(
-                    "Assumptions, break-even target & capital stress test (not a revenue forecast)",
-                    "Asumsi, target titik impas & uji ketahanan modal (bukan ramalan omzet)",
-                  ),
+                  "Assumptions, break-even target & capital stress test (not a revenue forecast)",
                 )}
                 <div className="mt-2 grid gap-3 sm:grid-cols-[200px_1fr]">
                   <div className="border border-strong bg-canvas p-3">
-                    <p className="mono-label text-[9.5px] text-ink-3">{bi("Required volume", "Volume minimal")}</p>
+                    <p className="mono-label text-[9.5px] text-ink-3">{"Required volume"}</p>
                     <p className="mt-1 font-mono text-[30px] font-bold leading-none text-ink">{formatInt(perDay)}</p>
-                    <p className="mt-0.5 text-[12px] text-ink-2">{bi("customers / open day", "pelanggan / hari buka")}</p>
+                    <p className="mt-0.5 text-[12px] text-ink-2">{"customers / open day"}</p>
                     <p className="mt-2 text-[11.5px] leading-snug text-ink-2">
                       {hasResidents
-                        ? bi(
-                            `${formatPct(sharePct, 2)} of ${formatInt(effectiveBe.catchment_population)} nearby residents`,
-                            `${formatPct(sharePct, 2)} dari ${formatInt(effectiveBe.catchment_population)} warga sekitar`,
-                          )
-                        : bi(
-                            "No residents mapped — relies on worker or passing traffic",
-                            "Tidak ada warga tercatat — mengandalkan pekerja atau lalu-lalang",
-                          )}
+                        ? `${formatPct(sharePct, 2)} of ${formatInt(effectiveBe.catchment_population)} nearby residents`
+                        : "No residents mapped — relies on worker or passing traffic"}
                     </p>
                   </div>
                   <table className="w-full border-collapse text-[12px]">
                     <tbody className="divide-y divide-hairline">
                       {[
-                        { label: bi("Starting capital", "Modal awal"), val: formatIdr(effectiveBe.initial_capital_idr), src: effectiveBe.assumptions_meta.initial_capital_idr },
-                        { label: bi("Monthly rent", "Sewa tempat / bulan"), val: formatIdr(effectiveBe.monthly_rent_idr), src: effectiveBe.assumptions_meta.monthly_rent_idr },
-                        { label: bi("Staff wages", "Gaji karyawan"), val: formatIdr(effectiveBe.staff_monthly_idr ?? 0), src: effectiveBe.assumptions_meta.staff_monthly_idr },
-                        { label: bi("Utilities & supplies", "Listrik, air & operasional"), val: formatIdr(effectiveBe.other_monthly_costs_idr), src: effectiveBe.assumptions_meta.other_monthly_costs_idr },
-                        { label: bi("Avg. spend / customer", "Rata-rata belanja / pelanggan"), val: formatIdr(effectiveBe.avg_ticket_idr, { compact: false }), src: effectiveBe.assumptions_meta.avg_ticket_idr },
-                        { label: bi("Gross margin", "Margin laba kotor"), val: `${effectiveBe.gross_margin_pct}%`, src: effectiveBe.assumptions_meta.gross_margin_pct },
-                        { label: bi("Capital payback target", "Target balik modal"), val: `${effectiveBe.payback_months} ${bi("months", "bulan")}`, src: effectiveBe.assumptions_meta.payback_months },
+                        { label: "Starting capital", val: formatInr(effectiveBe.initial_capital_inr), src: effectiveBe.assumptions_meta.initial_capital_inr },
+                        { label: "Monthly rent", val: formatInr(effectiveBe.monthly_rent_inr), src: effectiveBe.assumptions_meta.monthly_rent_inr },
+                        { label: "Staff wages", val: formatInr(effectiveBe.staff_monthly_inr ?? 0), src: effectiveBe.assumptions_meta.staff_monthly_inr },
+                        { label: "Utilities & supplies", val: formatInr(effectiveBe.other_monthly_costs_inr), src: effectiveBe.assumptions_meta.other_monthly_costs_inr },
+                        { label: "Avg. spend / customer", val: formatInr(effectiveBe.avg_ticket_inr, { compact: false }), src: effectiveBe.assumptions_meta.avg_ticket_inr },
+                        { label: "Gross margin", val: `${effectiveBe.gross_margin_pct}%`, src: effectiveBe.assumptions_meta.gross_margin_pct },
+                        { label: "Capital payback target", val: `${effectiveBe.payback_months} ${"months"}`, src: effectiveBe.assumptions_meta.payback_months },
                         {
-                          label: bi("Owner monthly take-home", "Target penghasilan pemilik / bln"),
-                          val: effectiveBe.owner_income_idr ? formatIdr(effectiveBe.owner_income_idr) : bi("None (break-even)", "Belum diatur (impas)"),
-                          src: effectiveBe.assumptions_meta.owner_income_idr,
+                          label: "Owner monthly take-home",
+                          val: effectiveBe.owner_income_inr ? formatInr(effectiveBe.owner_income_inr) : "None (break-even)",
+                          src: effectiveBe.assumptions_meta.owner_income_inr,
                         },
                       ].map((row) => (
                         <tr key={row.label}>
@@ -766,7 +701,7 @@ export function BlueprintDocument() {
                       <p className="mono-label text-[9.5px] text-ink-3">{t("bp.stressHeading")}</p>
                       {planShown && (
                         <span className="mono-label text-[9.5px] font-semibold uppercase text-ink">
-                          {bi("Capital", "Modal")} {allocStatusLabel} · {formatDecimal(stress.allocation.runwayMonths)} {t("be.monthsShort")}
+                          {"Capital"} {allocStatusLabel} · {formatDecimal(stress.allocation.runwayMonths)} {t("be.monthsShort")}
                         </span>
                       )}
                     </div>
@@ -774,31 +709,23 @@ export function BlueprintDocument() {
                       {stress.scenarios.map((sc) => (
                         <li key={sc.id} className="flex items-baseline justify-between gap-2">
                           <span className="text-ink-2">
-                            {locale === "id"
-                              ? sc.id === "base"
-                                ? "Asumsi dasar"
-                                : sc.id === "rent_shock"
-                                  ? "Sewa naik +25%"
-                                  : sc.id === "cost_shock"
-                                    ? "Operasional naik +25%"
-                                    : "Start pelan (3 bln 50%)"
-                              : sc.label}
+                            {sc.label}
                           </span>
                           <span className="font-mono font-semibold text-ink">
-                            {sc.customersPerDay}/{bi("day", "hari")}
+                            {sc.customersPerDay}/{"day"}
                             {sc.deltaPerDay > 0 ? ` (+${sc.deltaPerDay})` : ""}
                           </span>
                         </li>
                       ))}
                     </ul>
                     <p className="mt-1.5 border-t border-hairline pt-1 text-[10.5px] text-ink-3">
-                      {bi("Shortfall if the first 3 months sell half:", "Kekurangan kas kalau 3 bulan awal laku separuh:")}{" "}
-                      <span className="font-mono text-ink">{formatIdr(stress.rampShortfall3MoIdr)}</span>
+                      {"Shortfall if the first 3 months sell half:"}{" "}
+                      <span className="font-mono text-ink">{formatInr(stress.rampShortfall3MoInr)}</span>
                       <br />
-                      {bi("Cash reserve in this plan:", "Dana cadangan di rencana ini:")}{" "}
-                      <span className="font-mono text-ink">{signedIdr(stress.allocation.workingCapitalIdr)}</span>
-                      {bi(", advised 3 months of costs:", ", anjuran 3 bulan biaya:")}{" "}
-                      <span className="font-mono text-ink">{formatIdr(stress.allocation.recommendedBufferIdr)}</span>
+                      {"Cash reserve in this plan:"}{" "}
+                      <span className="font-mono text-ink">{signedInr(stress.allocation.workingCapitalInr)}</span>
+                      {", advised 3 months of costs:"}{" "}
+                      <span className="font-mono text-ink">{formatInr(stress.allocation.recommendedBufferInr)}</span>
                     </p>
                   </div>
                   {!planShown && (
@@ -816,7 +743,7 @@ export function BlueprintDocument() {
                             className={cx("flex justify-between", i === capitalRows.length - 1 && "border-t border-hairline pt-1 font-semibold")}
                           >
                             <span className={cx("font-sans", i === capitalRows.length - 1 ? "text-ink" : "text-ink-2")}>{r.label}</span>
-                            <span>{signedIdr(r.idr)}</span>
+                            <span>{signedInr(r.inr)}</span>
                           </li>
                         ))}
                       </ul>
@@ -832,16 +759,13 @@ export function BlueprintDocument() {
             <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-strong pb-2.5">
               <div>
                 <p className="text-[13px] font-bold tracking-[0.06em] text-ink">
-                  CITYLYST · {displayName} ({item.area_name})
+                  LAUNCHGRID · {displayName} ({item.area_name})
                 </p>
                 <p className="mono-label text-ink-3">
-                  {bi(
-                    "Competitors, strategy, field survey & 30-day Indonesia launch roadmap",
-                    "Pesaing, strategi, survei lapangan & rencana peluncuran 30 hari",
-                  )}
+                  {"Competitors, strategy, field survey & 30-day India launch roadmap"}
                 </p>
               </div>
-              <p className="font-mono text-[10.5px] text-ink-3">KBLI {item.permit.kbli_code}</p>
+              <p className="font-mono text-[10.5px] text-ink-3">NIC 2008 {item.permit.nic_code}</p>
             </header>
 
             {/* Competitor analysis */}
@@ -849,18 +773,15 @@ export function BlueprintDocument() {
               <section className="bp-avoid-break mt-4">
                 {heading(
                   "competitors",
-                  bi(
-                    `Competitor analysis within ${formatDistance(item.catchment_radius_m)}`,
-                    `Analisis pesaing dalam radius ${formatDistance(item.catchment_radius_m)}`,
-                  ),
+                  `Competitor analysis within ${formatDistance(item.catchment_radius_m)}`,
                 )}
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
-                    { label: calibration ? bi("Rivals counted", "Pesaing terhitung") : bi("Mapped rivals", "Pesaing di peta"), value: formatInt(existing) },
-                    { label: bi("Similar areas carry", "Wajar di area mirip"), value: formatTypical(expected) },
-                    { label: bi("Compared", "Dibanding area mirip"), value: roomLabel(room, locale, true) },
+                    { label: calibration ? "Rivals counted" : "Mapped rivals", value: formatInt(existing) },
+                    { label: "Similar areas carry", value: formatTypical(expected) },
+                    { label: "Compared", value: roomLabel(room, locale, true) },
                     {
-                      label: bi("Residents in reach", "Warga terjangkau"),
+                      label: "Residents in reach",
                       value: formatInt(effectiveBe.catchment_population),
                     },
                   ].map((cell) => (
@@ -873,7 +794,7 @@ export function BlueprintDocument() {
                 <p className="mt-2 text-[12px] leading-relaxed text-ink">
                   {implication}{" "}
                   <span className="text-ink-3">
-                    {bi(`Benchmark from ${peerCount} similar areas.`, `Patokan dari ${peerCount} area mirip.`)}
+                    {`Benchmark from ${peerCount} similar areas.`}
                   </span>
                 </p>
                 {competitorRows.length > 0 ? (
@@ -881,11 +802,11 @@ export function BlueprintDocument() {
                   <table className="mt-2 w-full min-w-[420px] border-collapse text-[12px]">
                     <thead>
                       <tr className="border-b border-hairline text-left">
-                        <th className="py-1 font-mono text-[10px] uppercase text-ink-3">{bi("Name", "Nama")}</th>
-                        <th className="py-1 font-mono text-[10px] uppercase text-ink-3">{bi("Distance", "Jarak")}</th>
-                        <th className="py-1 font-mono text-[10px] uppercase text-ink-3">{bi("Source", "Sumber")}</th>
+                        <th className="py-1 font-mono text-[10px] uppercase text-ink-3">{"Name"}</th>
+                        <th className="py-1 font-mono text-[10px] uppercase text-ink-3">{"Distance"}</th>
+                        <th className="py-1 font-mono text-[10px] uppercase text-ink-3">{"Source"}</th>
                         <th className="py-1 text-right font-mono text-[10px] uppercase text-ink-3">
-                          {bi("Field status", "Status lapangan")}
+                          {"Field status"}
                         </th>
                       </tr>
                     </thead>
@@ -898,7 +819,7 @@ export function BlueprintDocument() {
                           <td className="py-1 font-mono text-ink-2">~{formatInt(c.distance)} m</td>
                           <td className="py-1 font-mono text-[11px] text-ink-3">{c.sources || "—"}</td>
                           <td className="py-1 text-right font-mono text-[11px]">
-                            {c.closed ? bi("Marked closed", "Ditandai tutup") : bi("☐ Open  ☐ Closed", "☐ Buka  ☐ Tutup")}
+                            {c.closed ? "Marked closed" : "☐ Open  ☐ Closed"}
                           </td>
                         </tr>
                       ))}
@@ -907,10 +828,7 @@ export function BlueprintDocument() {
                   </div>
                 ) : (
                   <p className="mt-1.5 text-[12px] text-ink-2">
-                    {bi(
-                      `No competitors are mapped in open datasets within ${formatDistance(item.catchment_radius_m)}. Walk the neighborhood carefully to count unmapped informal shops.`,
-                      `Belum ada pesaing tercatat pada data terbuka dalam radius ${formatDistance(item.catchment_radius_m)}. Susuri lingkungan sekitar dengan cermat untuk menghitung usaha rumahan yang belum terdata.`,
-                    )}
+                    {`No competitors are mapped in open datasets within ${formatDistance(item.catchment_radius_m)}. Walk the neighborhood carefully to count unmapped informal shops.`}
                   </p>
                 )}
               </section>
@@ -921,16 +839,16 @@ export function BlueprintDocument() {
               <section className="bp-avoid-break mt-5">
                 <div className="flex items-center justify-between gap-2 border-b border-hairline pb-1">
                   <h2 className="mono-label text-ink">
-                    {numbers.strategy}. {bi("Business strategy", "Strategi usaha")}
+                    {numbers.strategy}. {"Business strategy"}
                   </h2>
                   <span className="mono-label inline-flex items-center gap-1 text-[9.5px] text-ink-3">
                     {snapshot.strategy.origin === "llm" ? (
                       <>
                         <Sparkles aria-hidden size={10} />
-                        {bi("AI-written · figures verified", "Ditulis AI · angka terverifikasi")}
+                        {"AI-written · figures verified"}
                       </>
                     ) : (
-                      bi("Built from the plan figures", "Disusun dari angka rencana")
+                      "Built from the plan figures"
                     )}
                   </span>
                 </div>
@@ -941,12 +859,12 @@ export function BlueprintDocument() {
             {/* Discussion takeaways */}
             {show("advisor") && (
               <section className="bp-avoid-break mt-5">
-                {heading("advisor", bi("Notes from the AI discussion (figures checked)", "Catatan diskusi dengan AI (angka dicek)"))}
+                {heading("advisor", "Notes from the AI discussion (figures checked)")}
                 <ul className="mt-2 space-y-2">
                   {discussionTakeaways.map((note, idx) => (
                     <li key={idx} className="border border-hairline bg-canvas px-2.5 py-2 text-[12px]">
                       <p className="font-semibold text-ink">
-                        {bi("Q:", "T:")} {note.question}
+                        {"Q:"} {note.question}
                       </p>
                       <AdvisorText text={note.answer} className="mt-0.5 leading-snug text-ink-2" />
                     </li>
@@ -958,7 +876,7 @@ export function BlueprintDocument() {
             {/* Printable On-Site Field Survey Checklist */}
             {show("field") && (
               <section className="mt-5">
-                {heading("field", bi("On-site field survey checklist", "Daftar cek survei langsung di lokasi"))}
+                {heading("field", "On-site field survey checklist")}
                 {fieldContext && fieldContext.checklist.length > 0 ? (
                   <ul className="mt-2 space-y-2">
                     {fieldContext.checklist.map((rawTask) => {
@@ -978,10 +896,7 @@ export function BlueprintDocument() {
                   </ul>
                 ) : (
                   <p className="mt-2 text-[12px] text-ink-2">
-                    {bi(
-                      "Verify nearby rivals, ask 2–3 landlords for rent quotes, observe peak traffic, and confirm RDTR zoning on GISTARU.",
-                      "Periksa pesaing sekitar, tanyakan harga sewa ke 2–3 pemilik tempat, amati jam ramai, dan pastikan zonasi RDTR di GISTARU.",
-                    )}
+                    {"Verify nearby rivals, ask 2–3 landlords for rent quotes, observe peak traffic, and confirm Master Plan zoning on CMDA / BDA / HMDA / DDA."}
                   </p>
                 )}
 
@@ -989,45 +904,39 @@ export function BlueprintDocument() {
                 <div className="bp-avoid-break mt-3 grid gap-2 border border-strong bg-canvas p-3 text-[12px] sm:grid-cols-3">
                   <div>
                     <p className="mono-label text-[9.5px] text-ink-3">
-                      {bi("Unmapped rivals counted", "Pesaing rumahan terhitung")}
+                      {"Unmapped rivals counted"}
                     </p>
                     <p className="mt-1 font-mono text-[13px] font-semibold text-ink">
                       {fieldFindings && fieldFindings.extra_unmapped_competitors > 0
-                        ? bi(
-                            `+${fieldFindings.extra_unmapped_competitors} recorded`,
-                            `+${fieldFindings.extra_unmapped_competitors} tercatat`,
-                          )
-                        : bi("_____ shops", "_____ usaha")}
+                        ? `+${fieldFindings.extra_unmapped_competitors} recorded`
+                        : "_____ shops"}
                     </p>
                   </div>
                   <div>
                     <p className="mono-label text-[9.5px] text-ink-3">
-                      {bi("Actual monthly rent quoted", "Harga sewa asli / bulan")}
+                      {"Actual monthly rent quoted"}
                     </p>
                     <p className="mt-1 font-mono text-[13px] font-semibold text-ink">
-                      {fieldFindings?.actual_monthly_rent_idr !== null && fieldFindings?.actual_monthly_rent_idr !== undefined
-                        ? formatIdr(fieldFindings.actual_monthly_rent_idr)
-                        : bi("Rp ______________ / mo", "Rp ______________ / bln")}
+                      {fieldFindings?.actual_monthly_rent_inr !== null && fieldFindings?.actual_monthly_rent_inr !== undefined
+                        ? formatInr(fieldFindings.actual_monthly_rent_inr)
+                        : "Rp ______________ / mo"}
                     </p>
                   </div>
                   <div>
                     <p className="mono-label text-[9.5px] text-ink-3">
-                      {bi("GISTARU RDTR zoning check", "Hasil cek zonasi RDTR GISTARU")}
+                      {"CMDA / BDA / HMDA / DDA Master Plan zoning check"}
                     </p>
                     <p className="mt-1 font-mono text-[12px] font-semibold text-ink">
                       {fieldFindings?.zoning_check === "allowed"
-                        ? bi("☑ Allowed", "☑ Diizinkan")
+                        ? "☑ Allowed"
                         : fieldFindings?.zoning_check === "restricted"
-                          ? bi("☑ Restricted", "☑ Dibatasi")
-                          : bi("☐ Allowed   ☐ Restricted", "☐ Diizinkan   ☐ Dibatasi")}
+                          ? "☑ Restricted"
+                          : "☐ Allowed   ☐ Restricted"}
                     </p>
                   </div>
                   <div className="border-t border-hairline pt-2 sm:col-span-3">
                     <p className="mono-label text-[9.5px] text-ink-3">
-                      {bi(
-                        "Field notes (parking, visibility, drainage, peak hours)",
-                        "Catatan lapangan (parkir, visibilitas, saluran air, jam ramai)",
-                      )}
+                      {"Field notes (parking, visibility, drainage, peak hours)"}
                     </p>
                     <p className="mt-1 min-h-8 text-[12px] text-ink">
                       {fieldFindings?.notes?.trim()
@@ -1039,20 +948,20 @@ export function BlueprintDocument() {
               </section>
             )}
 
-            {/* 30-Day Indonesia Launch & OSS-RBA Licensing Roadmap */}
+            {/* 30-Day India Launch & Udyam Licensing Roadmap */}
             {show("roadmap") && (
               <section className="mt-5">
                 {heading(
                   "roadmap",
-                  bi("30-day action & Indonesia OSS-RBA licensing roadmap", "Rencana aksi 30 hari & panduan perizinan OSS-RBA Indonesia"),
+                  "30-day action & India Udyam licensing roadmap",
                 )}
                 <div className="bp-avoid-break mt-2 flex flex-wrap items-center justify-between gap-2 border border-hairline bg-canvas px-3 py-2 text-[12px]">
                   <div>
-                    <span className="font-mono font-semibold text-ink">KBLI {item.permit.kbli_code}</span> —{" "}
-                    <span className="text-ink">{item.permit.kbli_title}</span>
+                    <span className="font-mono font-semibold text-ink">NIC 2008 {item.permit.nic_code}</span> —{" "}
+                    <span className="text-ink">{item.permit.nic_title}</span>
                   </div>
                   <span className="mono-label text-ink-2">{item.permit.risk_level === "low" && item.permit.special_requirements.some((r) => r.tag)
-                      ? bi("Low risk · NIB + the permit below", "Risiko rendah · NIB + izin di bawah")
+                      ? "Low risk · Udyam Registration + the permit below"
                       : RISK_COPY[locale][item.permit.risk_level]}</span>
                 </div>
 
@@ -1084,7 +993,7 @@ export function BlueprintDocument() {
               {show("sources") && (
                 <>
                   <h2 className="mono-label text-ink">
-                    {numbers.sources}. {bi("Data provenance & limitations", "Sumber data & keterbatasan")}
+                    {numbers.sources}. {"Data provenance & limitations"}
                   </h2>
                   <ul className="mt-1.5 grid gap-x-4 gap-y-1 text-[11px] sm:grid-cols-2">
                     {item.citations.map((c) => (
@@ -1099,21 +1008,13 @@ export function BlueprintDocument() {
                 </>
               )}
               <p className={cx("text-[11px] leading-snug text-ink-2", show("sources") && "mt-2.5")}>
-                <strong>{bi("Important notice:", "Catatan penting:")}</strong>{" "}
-                {bi(
-                  <>
-                    Citylyst is a spatial research aid — not financial, investment, or legal advice. Open POI datasets
+                <strong>{"Important notice:"}</strong>{" "}
+                {<>
+                    LaunchGrid is a spatial research aid — not financial, investment, or legal advice. Open POI datasets
                     under-count informal MSMEs, plan figures are scenario simulations on editable assumptions rather
-                    than revenue forecasts, and RDTR zoning must be verified on{" "}
-                    <span className="font-mono">{item.permit.gistaru_url}</span> before signing a lease.
-                  </>,
-                  <>
-                    Citylyst adalah alat bantu riset lokasi — bukan nasihat keuangan, investasi, atau hukum. Data POI
-                    terbuka dapat melewatkan UMKM informal/rumahan, angka rencana adalah simulasi skenario dari asumsi
-                    yang dapat diubah (bukan ramalan omzet), dan zonasi RDTR wajib diverifikasi langsung di{" "}
-                    <span className="font-mono">{item.permit.gistaru_url}</span> sebelum menandatangani sewa.
-                  </>,
-                )}
+                    than revenue forecasts, and Master Plan zoning must be verified on{" "}
+                    <span className="font-mono">{item.permit.zoning_portal_url}</span> before signing a lease.
+                  </>}
               </p>
             </section>
           </article>

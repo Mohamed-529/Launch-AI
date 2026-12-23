@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatDecimal } from "@/lib/format";
-import type { Locale, PeerSpread, RecommendationItem } from "@/types/citylyst";
+import type { Locale, PeerSpread, RecommendationItem } from "@/types/launchgrid";
 
 const W = 340;
 const H = 104;
@@ -20,7 +20,6 @@ export function PeerComparisonChart({
   existing,
   businessLabel,
   spread,
-  locale = "en",
 }: {
   comparable: RecommendationItem["comparable_areas"];
   existing: number;
@@ -28,7 +27,6 @@ export function PeerComparisonChart({
   spread?: PeerSpread;
   locale?: Locale;
 }) {
-  const isId = locale === "id";
   const [active, setActive] = useState<number | null>(null);
   const peers = comparable.peer_cells;
   const maxValue = Math.max(existing, comparable.peer_avg_existing, ...peers.map((p) => p.existing), 1);
@@ -58,11 +56,7 @@ export function PeerComparisonChart({
         viewBox={`0 0 ${W} ${H}`}
         className="block w-full"
         role="img"
-        aria-label={
-          isId
-            ? `${comparable.peer_count} area mirip rata-rata memiliki ${formatDecimal(comparable.peer_avg_existing)} usaha ${businessLabel}; area ini memiliki ${existing}.`
-            : `${comparable.peer_count} similar areas average ${formatDecimal(comparable.peer_avg_existing)} ${businessLabel}; this area has ${existing}.`
-        }
+        aria-label={`${comparable.peer_count} similar areas average ${formatDecimal(comparable.peer_avg_existing)} ${businessLabel}; this area has ${existing}.`}
       >
         {/* axis */}
         <line x1={PAD_L} x2={W - PAD_R} y1={AXIS_Y} y2={AXIS_Y} stroke="var(--border-hairline)" strokeWidth="1" />
@@ -82,7 +76,7 @@ export function PeerComparisonChart({
           </g>
         ))}
         <text x={W - PAD_R} y={H - 2} textAnchor="end" fontSize="9" fontFamily="var(--font-mono)" fill="var(--ink-muted)">
-          {isId ? `jumlah usaha ${businessLabel} sekitar →` : `nearby ${businessLabel} shops →`}
+          {`nearby ${businessLabel} shops →`}
         </text>
 
         {/* middle half of the peers */}
@@ -107,7 +101,7 @@ export function PeerComparisonChart({
           fontFamily="var(--font-mono)"
           fill="var(--ink-primary)"
         >
-          {isId ? "RATA-RATA" : "TYPICAL"} {formatDecimal(comparable.peer_avg_existing)}
+          TYPICAL {formatDecimal(comparable.peer_avg_existing)}
         </text>
 
         {/* peers */}
@@ -129,7 +123,7 @@ export function PeerComparisonChart({
               fill="transparent"
               tabIndex={0}
               role="button"
-              aria-label={isId ? `${peer.area_name}: ${peer.existing} usaha` : `${peer.area_name}: ${peer.existing} existing`}
+              aria-label={`${peer.area_name}: ${peer.existing} existing`}
               onMouseEnter={() => setActive(i)}
               onMouseLeave={() => setActive(null)}
               onFocus={() => setActive(i)}
@@ -155,34 +149,34 @@ export function PeerComparisonChart({
           stroke="var(--bg-surface)"
           strokeWidth="3"
         >
-          {isId ? "DI SINI:" : "HERE:"} {existing}
+          HERE: {existing}
         </text>
       </svg>
 
       <figcaption className="mt-1 flex min-h-[18px] flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-2">
         {hovered ? (
           <span className="font-mono text-ink">
-            {hovered.peer.area_name} · {hovered.peer.existing} {isId ? "usaha sekitar" : "nearby"}
+            {hovered.peer.area_name} · {hovered.peer.existing} nearby
           </span>
         ) : (
           <>
             <span className="flex items-center gap-1">
               <span aria-hidden className="size-2 rounded-full bg-blueprint" />
-              {comparable.peer_count} {isId ? "area mirip" : "similar areas"}
+              {comparable.peer_count} similar areas
             </span>
             <span className="flex items-center gap-1">
               <span aria-hidden className="h-0 w-3 border-t-[1.5px] border-dashed border-blueprint" />
-              {isId ? "rata-rata" : "average"}
+              average
             </span>
             {spread && (
               <span className="flex items-center gap-1">
                 <span aria-hidden className="h-2 w-3 bg-blueprint/10" />
-                {isId ? "rentang umum" : "typical range"}
+                typical range
               </span>
             )}
             <span className="flex items-center gap-1">
               <span aria-hidden className="size-2 rotate-45 border border-strong bg-signal" />
-              {isId ? "titik ini" : "this spot"}
+              this spot
             </span>
           </>
         )}

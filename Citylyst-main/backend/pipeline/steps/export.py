@@ -45,7 +45,7 @@ ANCHOR_LABELS = {
     "office": ("Offices within 1 km", "office", "offices"),
     "station": ("Stations and terminals within 1 km", "station", "stations"),
     "hotel": ("Hotels within 1 km", "hotel", "hotels"),
-    "puskesmas": ("Puskesmas within 1 km", "puskesmas", "puskesmas"),
+    "health_centre": ("Primary health centre within 1 km", "health_centre", "health_centre"),
 }
 # Internal model column → agent-facing name (order = column order in scores.parquet).
 SCORE_COLUMNS = {
@@ -75,8 +75,8 @@ SCORE_COLUMNS = {
 CELL_COLUMNS = {
     "lat": "lat",
     "lng": "lon",
-    "adm4_name": "kelurahan",
-    "adm3_name": "kecamatan",
+    "adm4_name": "ward",
+    "adm3_name": "zone",
     "pop_total__k1": "residents_500m",
     "pop_total__k2": "residents_800m",
     "pop_youth_15_24__k1": "youth_15_24_500m",
@@ -93,7 +93,7 @@ CELL_COLUMNS = {
     "anchorn_school__k3": "schools_1km",
     "anchorn_hospital__k3": "hospitals_1km",
     "anchorn_clinic__k3": "clinics_1km",
-    "anchorn_puskesmas__k3": "puskesmas_1km",
+    "anchorn_health_centre__k3": "health_centres_1km",
     "anchorn_market__k3": "markets_1km",
     "anchorn_mall__k3": "malls_1km",
     "anchorn_office__k3": "offices_1km",
@@ -104,9 +104,9 @@ CELL_COLUMNS = {
 # Readiness: a region is "ready" for recommendations only when the model beats population density in the
 # spatial block cross-validation (the strict test, not the random holdout), most business types have enough
 # mapped businesses, and most cells are not low-confidence. Otherwise the API and the agent flag it as
-# "limited_data" (Lumajang).
+# "limited_data" (Hyderabad).
 READINESS_RULES = {"min_lift_vs_population": 1.05, "min_ready_type_share": 0.75, "max_low_confidence_share": 0.40}
-RECOMMENDATION_SOURCES = ["overture_places", "osm", "hrsl", "bps_projection", "overture_buildings", "cod_ab"]
+RECOMMENDATION_SOURCES = ["overture_places", "osm", "hrsl", "census_india", "overture_buildings", "admin_boundaries"]
 
 
 def _vintage(source_id: str) -> str:
@@ -118,7 +118,7 @@ def _vintage(source_id: str) -> str:
         return version[:7]
     if source_id == "hrsl":
         return "2020"
-    if source_id in {"cod_ps", "cod_ab", "bps_projection"}:
+    if source_id in {"census_india", "admin_boundaries"}:
         return version[:4]
     return max(dates) if dates else version
 
@@ -132,8 +132,8 @@ def _citations() -> list[dict]:
 
 
 # Mapped businesses per 1,000 residents within ~800 m. Absolute thresholds shared by every region (the
-# Surabaya pilot's 20th and 50th percentiles), so "high confidence" means the same in a dense city and in
-# a rural regency. Per-city percentiles had rated 31 % of Lumajang "high" although its median density is 0.
+# Chennai pilot's 20th and 50th percentiles), so "high confidence" means the same in a dense city and in
+# a rural regency. Per-city percentiles had rated 31 % of Hyderabad "high" although its median density is 0.
 DENSITY_LOW = 1.2
 DENSITY_HIGH = 4.3
 
@@ -297,7 +297,7 @@ def _data_limitations(f: pd.DataFrame, universe, poi_sources: pd.Series) -> list
                 "id": "population_plateau",
                 "text": f"Population in the densest blocks is capped by the source grid: {at_cap} cells share the "
                 f"maximum of {core_pop.max():,.0f} residents per cell (Meta HRSL spreads totals evenly over "
-                "building pixels). Kecamatan-level BPS calibration is pending.",
+                "building pixels). Zone-level Census of India calibration is pending.",
             }
         )
     empty = int((f.loc[universe, "pop_total__k1"] < 0.5).sum())
@@ -438,10 +438,10 @@ def run(region: Region) -> None:
     out_scores = pd.concat(rows, ignore_index=True).rename(columns=SCORE_COLUMNS)
     out_scores.insert(0, "region_id", region.id)
     out_scores["area_name"] = out_scores["h3_index"].map(f["adm4_name"]).fillna(region.name)
-    out_scores["kecamatan"] = out_scores["h3_index"].map(f["adm3_name"])
+    out_scores["zone"] = out_scores["h3_index"].map(f["adm3_name"])
     out_scores["lat"] = out_scores["h3_index"].map(f["lat"])
     out_scores["lon"] = out_scores["h3_index"].map(f["lng"])
-    out_scores[list(SCORE_COLUMNS.values()) + ["region_id", "area_name", "kecamatan", "lat", "lon"]].to_parquet(
+    out_scores[list(SCORE_COLUMNS.values()) + ["region_id", "area_name", "zone", "lat", "lon"]].to_parquet(
         api / "scores.parquet", index=False
     )
 
@@ -499,9 +499,9 @@ def run(region: Region) -> None:
         }
     ).to_parquet(api / "anchors.parquet", index=False)
 
-    # Area names for "jump to area": kelurahan centroids inside the core.
-    # Grouped with the kecamatan: eight desa names in Lumajang occur twice, and merging them put one marker between
-    # two villages and made the region look eight desa short.
+    # Area names for "jump to area": ward centroids inside the core.
+    # Grouped with the zone: eight ward names in Hyderabad occur twice, and merging them put one marker between
+    # two villages and made the region look eight ward short.
     core_cells = f.loc[universe]
     areas = core_cells.groupby(["adm3_name", "adm4_name"])[["lat", "lng"]].mean().reset_index()
     city = {
@@ -514,7 +514,7 @@ def run(region: Region) -> None:
         "population_year": int(region.population.get("year") or 2020),
         "h3_resolution": region.h3_resolution,
         "data_layers": [
-            f"Population grid (Meta HRSL, scaled to BPS {int(region.population.get('year') or 2020)})",
+            f"Population grid (Meta HRSL, scaled to Census of India {int(region.population.get('year') or 2020)})",
             "Existing businesses (Overture + OSM)",
             "Buildings (Overture)",
             "Demand anchors",
@@ -567,11 +567,11 @@ def run(region: Region) -> None:
         ]
         + [
             {
-                "name": "OSS-RBA / KBLI 2025",
+                "name": "Udyam & Trade Licence / NIC 2008",
                 "provides": "Business classification codes, and licensing risk tiers (draft)",
                 "license": "Public regulation",
                 "as_of": "2026-12",
-                "url": "https://oss.go.id/en/kbli",
+                "url": "https://udyamregistration.gov.in/",
             },
         ],
     }
@@ -587,5 +587,5 @@ def run(region: Region) -> None:
     }
     (api / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     conf = out_scores["confidence_level"].value_counts(normalize=True).round(2).to_dict()
-    print(f"  {len(out_scores):,} score rows, {len(universe):,} cells, {len(areas)} kelurahan; confidence mix {conf}")
+    print(f"  {len(out_scores):,} score rows, {len(universe):,} cells, {len(areas)} ward; confidence mix {conf}")
     print(f"  wrote {api}")

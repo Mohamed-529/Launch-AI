@@ -11,107 +11,37 @@ import { formatModelBadge } from "@/lib/llmDisplay";
 import { summaryLead } from "@/lib/summaryLead";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { AgentStepEvent, Locale } from "@/types/citylyst";
+import type { AgentStepEvent, Locale } from "@/types/launchgrid";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const TOOL_TITLES: Record<string, { stepEn: string; stepId: string; shortEn: string; shortId: string }> = {
-  get_city_profile: {
-    stepEn: "Checked city overview",
-    stepId: "Mengecek profil kota",
-    shortEn: "City overview",
-    shortId: "Profil kota",
-  },
-  score_locations: {
-    stepEn: "Scored matching neighborhoods",
-    stepId: "Menghitung skor area cocok",
-    shortEn: "Location scores",
-    shortId: "Skor lokasi",
-  },
-  get_similar_areas: {
-    stepEn: "Compared similar neighborhoods",
-    stepId: "Membandingkan area pembanding",
-    shortEn: "Similar areas",
-    shortId: "Area pembanding",
-  },
-  get_competitors: {
-    stepEn: "Checked nearby competitors",
-    stepId: "Mengecek pesaing sekitar",
-    shortEn: "Competitors",
-    shortId: "Pesaing",
-  },
-  get_saturated: {
-    stepEn: "Flagged overcrowded areas",
-    stepId: "Menandai area terlalu padat",
-    shortEn: "Crowded areas",
-    shortId: "Area padat",
-  },
-  check_permit: {
-    stepEn: "Checked permits & zoning",
-    stepId: "Mengecek izin & zonasi",
-    shortEn: "Permits",
-    shortId: "Perizinan",
-  },
-  required_customers: {
-    stepEn: "Calculated daily customers needed",
-    stepId: "Menghitung target pelanggan harian",
-    shortEn: "Break-even",
-    shortId: "Target harian",
-  },
-  get_demand: {
-    stepEn: "Checked nearby residents & demand",
-    stepId: "Mengecek jumlah warga & permintaan",
-    shortEn: "Local demand",
-    shortId: "Permintaan lokal",
-  },
-  get_anchors: {
-    stepEn: "Checked nearby crowd pullers",
-    stepId: "Mengecek pusat keramaian sekitar",
-    shortEn: "Crowd pullers",
-    shortId: "Pusat ramai",
-  },
-  compare: {
-    stepEn: "Compared two locations",
-    stepId: "Membandingkan dua lokasi",
-    shortEn: "Comparison",
-    shortId: "Perbandingan",
-  },
-  inspect_area_by_name: {
-    stepEn: "Checked named neighborhood",
-    stepId: "Mengecek kelurahan tujuan",
-    shortEn: "Area lookup",
-    shortId: "Cek area",
-  },
-  alternatives_at_cell: {
-    stepEn: "Ranked alternative businesses here",
-    stepId: "Mengurutkan alternatif usaha di sini",
-    shortEn: "Alternatives",
-    shortId: "Alternatif",
-  },
-  simulate_what_if: {
-    stepEn: "Simulated what-if scenario",
-    stepId: "Mensimulasikan skenario",
-    shortEn: "What-if math",
-    shortId: "Simulasi",
-  },
-  compare_cities: {
-    stepEn: "Compared opportunities across cities",
-    stepId: "Membandingkan peluang antar kota",
-    shortEn: "Cross-city",
-    shortId: "Antar kota",
-  },
+const TOOL_TITLES: Record<string, { stepEn: string; shortEn: string }> = {
+  get_city_profile: { stepEn: "Checked city overview", shortEn: "City overview" },
+  score_locations: { stepEn: "Scored matching neighborhoods", shortEn: "Location scores" },
+  get_similar_areas: { stepEn: "Compared similar neighborhoods", shortEn: "Similar areas" },
+  get_competitors: { stepEn: "Checked nearby competitors", shortEn: "Competitors" },
+  get_saturated: { stepEn: "Flagged overcrowded areas", shortEn: "Crowded areas" },
+  check_permit: { stepEn: "Checked permits & zoning", shortEn: "Permits" },
+  required_customers: { stepEn: "Calculated daily customers needed", shortEn: "Break-even" },
+  get_demand: { stepEn: "Checked nearby residents & demand", shortEn: "Local demand" },
+  get_anchors: { stepEn: "Checked nearby crowd pullers", shortEn: "Crowd pullers" },
+  compare: { stepEn: "Compared two locations", shortEn: "Comparison" },
+  inspect_area_by_name: { stepEn: "Checked named neighborhood", shortEn: "Area lookup" },
+  alternatives_at_cell: { stepEn: "Ranked alternative businesses here", shortEn: "Alternatives" },
+  simulate_what_if: { stepEn: "Simulated what-if scenario", shortEn: "What-if math" },
+  compare_cities: { stepEn: "Compared opportunities across cities", shortEn: "Cross-city" },
 };
 
 function friendlyStepTitle(step: AgentStepEvent, locale: Locale): string {
   const entry = TOOL_TITLES[step.tool];
   if (!entry) return step.label;
-  return locale === "id" ? entry.stepId : entry.stepEn;
+  return entry.stepEn;
 }
 
 function friendlyCitationLabel(rawLabel: string, locale: Locale): string {
   const entry = TOOL_TITLES[rawLabel];
   if (!entry) return rawLabel.replace(/_/g, " ");
-  return locale === "id" ? entry.shortId : entry.shortEn;
+  return entry.shortEn;
 }
 
 function StatusGlyph({ status }: { status: AgentStepEvent["status"] }) {
@@ -139,7 +69,7 @@ function StatusGlyph({ status }: { status: AgentStepEvent["status"] }) {
 function StepRow({ step, last }: { step: AgentStepEvent; last: boolean }) {
   const open = useWorkspaceStore((s) => s.openStepId === step.step_id);
   const toggleStep = useWorkspaceStore((s) => s.toggleStep);
-  const { locale, bi } = useI18n();
+  const { locale } = useI18n();
   const hasPayload = Boolean(step.raw_output);
   const panelId = `payload-${step.step_id}`;
 
@@ -161,7 +91,7 @@ function StepRow({ step, last }: { step: AgentStepEvent; last: boolean }) {
         disabled={!hasPayload}
         aria-expanded={hasPayload ? open : undefined}
         aria-controls={hasPayload ? panelId : undefined}
-        title={hasPayload ? bi("Inspect raw technical data", "Lihat data mentah (teknis)") : undefined}
+        title={hasPayload ? "Inspect raw technical data" : undefined}
         className="group block w-full pb-2 text-left disabled:cursor-default"
       >
         <span className="flex items-baseline gap-1.5">
@@ -179,8 +109,8 @@ function StepRow({ step, last }: { step: AgentStepEvent; last: boolean }) {
               className="shrink-0 font-mono text-[10.5px] text-ink-3"
               title={
                 IS_FIXTURE
-                  ? bi("Simulated timing (sample mode)", "Waktu simulasi (mode contoh)")
-                  : bi("Step duration", "Durasi langkah")
+                  ? "Simulated timing (sample mode)"
+                  : "Step duration"
               }
             >
               {formatDuration(step.duration_ms)}
@@ -204,7 +134,7 @@ function StepRow({ step, last }: { step: AgentStepEvent; last: boolean }) {
             !open && "truncate",
           )}
         >
-          {step.status === "running" ? bi("Checking…", "Sedang mengecek…") : localizeStepSummary(step.summary, locale)}
+          {step.status === "running" ? "Checking…" : localizeStepSummary(step.summary, locale)}
         </span>
       </button>
       <AnimatePresence initial={false}>
@@ -219,7 +149,7 @@ function StepRow({ step, last }: { step: AgentStepEvent; last: boolean }) {
           >
             <div className="mb-3 border border-hairline bg-subtle">
               <p className="mono-label truncate border-b border-hairline px-2 py-1 text-ink-3" title={step.label}>
-                {bi("Technical data ·", "Data teknis ·")} {step.label}
+                {"Technical data ·"} {step.label}
               </p>
               <pre
                 tabIndex={0}
@@ -246,7 +176,6 @@ export function AgentTimeline() {
   const runError = useWorkspaceStore((s) => s.runError);
   const openStepId = useWorkspaceStore((s) => s.openStepId);
   const retry = useWorkspaceStore((s) => s.retry);
-  const { bi } = useI18n();
   const [expanded, setExpanded] = useState(true);
 
   useEffect(() => {
@@ -276,13 +205,13 @@ export function AgentTimeline() {
   const canToggle = steps.length > 0 && runStatus === "done";
   const status =
     runStatus === "running"
-      ? bi("Checking local data…", "Mengecek data lokal…")
+      ? "Checking local data…"
       : runStatus === "error"
-        ? bi("Stopped", "Terhenti")
-        : `${steps.length} ${bi("checks", "pengecekan")} · ${formatDuration(totalMs)}`;
+        ? "Stopped"
+        : `${steps.length} ${"checks"} · ${formatDuration(totalMs)}`;
 
   return (
-    <section aria-label={bi("Data verification steps", "Langkah pengecekan data")} className="border-b border-hairline px-3.5 py-2.5">
+    <section aria-label={"Data verification steps"} className="border-b border-hairline px-3.5 py-2.5">
       {canToggle ? (
         <button
           type="button"
@@ -292,11 +221,11 @@ export function AgentTimeline() {
         >
           <ShieldCheck aria-hidden size={14} strokeWidth={1.75} className="shrink-0 text-fit" />
           <span className="min-w-0 flex-1 text-[12.5px] font-medium text-ink">
-            {bi(`${steps.length} data checks completed`, `${steps.length} pengecekan data selesai`)}
+            {`${steps.length} data checks completed`}
             <span className="ml-1.5 font-mono text-[11px] font-normal text-ink-3">{formatDuration(totalMs)}</span>
           </span>
           <span className="mono-label text-blueprint">
-            {expanded ? bi("Hide", "Tutup") : bi("Details", "Lihat")}
+            {expanded ? "Hide" : "Details"}
           </span>
           <ChevronDown
             aria-hidden
@@ -307,7 +236,7 @@ export function AgentTimeline() {
         </button>
       ) : (
         <div className="flex items-center gap-2">
-          <h2 className="mono-label text-ink">{bi("Checking data", "Proses pengecekan")}</h2>
+          <h2 className="mono-label text-ink">{"Checking data"}</h2>
           <span aria-hidden className="h-px flex-1 bg-hairline" />
           <span
             className={cx("mono-label", runStatus === "running" ? "text-signal-text" : "text-ink-3")}
@@ -331,14 +260,14 @@ export function AgentTimeline() {
         <div role="alert" className="mt-2 border border-avoid/40 bg-surface p-2.5">
           <p className="flex items-start gap-1.5 text-[13px] font-medium text-avoid">
             <AlertTriangle aria-hidden size={15} strokeWidth={1.5} className="mt-px shrink-0" />
-            {bi("We could not finish checking this area", "Pengecekan area ini belum selesai")}
+            {"We could not finish checking this area"}
           </p>
           <p className="mt-1 text-[12.5px] leading-snug text-ink-2">
             {runError}
           </p>
           <Button size="sm" variant="secondary" className="mt-2" onClick={() => void retry()}>
             <RotateCcw aria-hidden size={12} strokeWidth={1.5} />
-            {bi("Try again", "Coba lagi")}
+            {"Try again"}
           </Button>
         </div>
       )}
@@ -355,7 +284,7 @@ export function AgentSynthesis() {
   const runStatus = useWorkspaceStore((s) => s.runStatus);
   const relocalizing = useWorkspaceStore((s) => s.relocalizing);
   const focusStep = useWorkspaceStore((s) => s.focusStep);
-  const { locale, bi } = useI18n();
+  const { locale } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const synthesis = result?.synthesis;
   const text = synthesis?.text ?? "";
@@ -365,7 +294,7 @@ export function AgentSynthesis() {
   const { lead, rest } = summaryLead(text);
 
   return (
-    <section aria-label={bi("Key takeaway", "Ringkasan hasil")} className="border-b border-hairline px-3.5 py-3">
+    <section aria-label={"Key takeaway"} className="border-b border-hairline px-3.5 py-3">
       <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
@@ -373,7 +302,7 @@ export function AgentSynthesis() {
         className="border border-hairline bg-canvas p-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <MonoLabel tone="ink">{bi("Key takeaway", "Ringkasan untukmu")}</MonoLabel>
+          <MonoLabel tone="ink">{"Key takeaway"}</MonoLabel>
           <div className="flex flex-wrap items-center gap-1.5">
             {expanded && synthesis.origin === "llm" && (synthesis.provider || synthesis.model) && (
               <span className="inline-flex items-center gap-1 rounded-full border border-fit/30 bg-fit/10 px-2 py-0.5 font-mono text-[10px] font-medium text-fit">
@@ -385,17 +314,14 @@ export function AgentSynthesis() {
               className="mono-label inline-flex items-center gap-1 text-fit"
               title={
                 synthesis.origin === "template"
-                  ? bi("Generated directly from structured city data", "Dihitung langsung dari data kota terstruktur")
-                  : bi(
-                      "Every figure in this summary was checked automatically against our data tools",
-                      "Setiap angka pada ringkasan ini sudah diverifikasi otomatis terhadap data lokal",
-                    )
+                  ? "Generated directly from structured city data"
+                  : "Every figure in this summary was checked automatically against our data tools"
               }
             >
               <ShieldCheck aria-hidden size={12} strokeWidth={2} />
               {synthesis.origin === "template"
-                ? bi("From local data", "Dari data lokal")
-                : bi("AI summary · numbers checked", "Ringkasan AI · angka dicek")}
+                ? "From local data"
+                : "AI summary · numbers checked"}
             </span>
           </div>
         </div>
@@ -415,12 +341,12 @@ export function AgentSynthesis() {
                 onClick={() => setExpanded((v) => !v)}
                 className="min-h-6 text-[12px] font-medium text-blueprint underline-offset-2 hover:underline"
               >
-                {expanded ? bi("Show less", "Ringkas") : bi("Show more and sources", "Selengkapnya dan sumbernya")}
+                {expanded ? "Show less" : "Show more and sources"}
               </button>
             )}
             {relocalizing && (
               <span className="text-[11.5px] text-ink-3" role="status">
-                {bi("Rewriting in English…", "Menulis ulang dalam bahasa Indonesia…")}
+                {"Rewriting in English…"}
               </span>
             )}
           </div>
@@ -428,19 +354,19 @@ export function AgentSynthesis() {
         {synthesis.flagged_numbers.length > 0 && (
           <p className="mt-1.5 flex items-start gap-1.5 text-[12px] text-avoid">
             <AlertTriangle aria-hidden size={13} strokeWidth={1.5} className="mt-px shrink-0" />
-            {bi("Figures not matched to our data:", "Angka yang belum cocok dengan data:")}{" "}
+            {"Figures not matched to our data:"}{" "}
             {synthesis.flagged_numbers.join(", ")}
           </p>
         )}
         {expanded && synthesis.citations.length > 0 && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1">
-            <span className="text-[11.5px] text-ink-3">{bi("Source check:", "Cek data:")}</span>
+            <span className="text-[11.5px] text-ink-3">{"Source check:"}</span>
             {synthesis.citations.map((citation) => (
               <button
                 key={citation.step_id}
                 type="button"
                 onClick={() => focusStep(citation.step_id)}
-                title={bi(`Inspect ${citation.label}`, `Lihat data ${citation.label}`)}
+                title={`Inspect ${citation.label}`}
                 className="min-h-6 rounded-bp border border-hairline bg-surface px-1.5 py-0.5 text-[11px] font-medium text-blueprint hover:border-blueprint"
               >
                 {friendlyCitationLabel(citation.label, locale)}

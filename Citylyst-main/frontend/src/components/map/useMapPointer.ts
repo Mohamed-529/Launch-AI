@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { MapLayerMouseEvent, MapRef } from "react-map-gl/maplibre";
 import type { MapboxOverlay } from "@deck.gl/mapbox";
 import { latLngToCell } from "h3-js";
-import type { AnchorPoint, HexCell } from "@/types/citylyst";
+import type { AnchorPoint, HexCell } from "@/types/launchgrid";
 import { createPointerStore, type PointerStore } from "./MapTooltip";
 
 /** Overlays return this long after the camera stops, so a burst of wheel ticks does not flicker them. */

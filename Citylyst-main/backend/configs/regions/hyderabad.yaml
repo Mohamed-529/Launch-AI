@@ -1,0 +1,31 @@
+# Hyderabad Metropolitan Region. Buffer reaches into Rangareddy and Medchal-Malkajgiri.
+id: hyderabad
+name: Hyderabad
+state: Telangana
+census_code: "36536"
+zoning_authority: HMDA
+zoning_portal_url: https://www.hmda.gov.in/
+core:
+  - { census_code: "36536", boundary_name: "Hyderabad" }
+buffer_km: 2
+buffer_neighbours:
+  - { census_code: "36537", boundary_name: "Rangareddy" }
+  - { census_code: "36538", boundary_name: "Medchal-Malkajgiri" }
+  - { census_code: "36539", boundary_name: "Sangareddy" }
+h3_resolution: 9
+built_up_mask:
+  min_buildings: 3
+  min_population: 20
+map:
+  center: [78.4867, 17.3850]
+  zoom: 11.5
+labor:
+  minimum_wage_inr: 18200
+  year: 2026
+  source: Telangana Commissionerate of Labour (Shops & Establishments)
+  url: https://labour.telangana.gov.in/
+population:
+  total: 10801000
+  year: 2025
+  source: Census of India / MoHFW Population Projections (Hyderabad Metropolitan Region)
+  url: https://censusindia.gov.in/

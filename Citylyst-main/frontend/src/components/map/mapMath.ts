@@ -9,7 +9,7 @@ import { cellToLatLng } from "h3-js";
 
 /* ------------------------------------------------------------ zoom curves */
 
-// Column heights were tuned at Surabaya's city view; every city scales from the same reference.
+// Column heights were tuned at Chennai's city view; every city scales from the same reference.
 export const REFERENCE_ZOOM = 11.15;
 
 /** Linear ramp between two (zoom, value) anchors, clamped at both ends. */

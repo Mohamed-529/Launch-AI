@@ -7,21 +7,21 @@ import { cx } from "@/components/blueprint/primitives";
 import { businessPlanSchema } from "@/lib/api/schemas";
 import { paybackLabel } from "@/lib/businessDoc";
 import { prepareBlueprintForPlan } from "@/lib/exportBlueprint";
-import { formatIdr, formatInt } from "@/lib/format";
+import { formatInr, formatInt } from "@/lib/format";
 import { useI18n } from "@/lib/useI18n";
-import type { AgentStepEvent, BusinessPlan, PlanScenarioId } from "@/types/citylyst";
+import type { AgentStepEvent, BusinessPlan, PlanScenarioId } from "@/types/launchgrid";
 
-const SCENARIO_LABEL: Record<PlanScenarioId, { en: string; id: string }> = {
-  conservative: { en: "Below target", id: "Di bawah target" },
-  base: { en: "On target", id: "Sesuai target" },
-  optimistic: { en: "Above target", id: "Di atas target" },
+const SCENARIO_LABEL: Record<PlanScenarioId, { en: string }> = {
+  conservative: { en: "Below target" },
+  base: { en: "On target" },
+  optimistic: { en: "Above target" },
 };
 
-export const CAPITAL_LINE_LABEL: Record<string, { en: string; id: string }> = {
-  lease_deposit: { en: "Lease deposit", id: "DP sewa" },
-  equipment_fitout: { en: "Equipment & fit-out", id: "Peralatan & renovasi" },
-  initial_stock: { en: "Opening stock", id: "Stok awal" },
-  working_capital: { en: "Cash reserve", id: "Dana cadangan" },
+export const CAPITAL_LINE_LABEL: Record<string, { en: string }> = {
+  lease_deposit: { en: "Lease deposit" },
+  equipment_fitout: { en: "Equipment & fit-out" },
+  initial_stock: { en: "Opening stock" },
+  working_capital: { en: "Cash reserve" },
 };
 
 /** The plan figures of a `business_plan` chat step, or null when the step carries none. */
@@ -38,11 +38,11 @@ export function planFromSteps(steps: AgentStepEvent[] | undefined): BusinessPlan
  */
 export function PlanCard({ plan }: { plan: BusinessPlan }) {
   const router = useRouter();
-  const { bi, locale, bizName } = useI18n();
+  const { locale, bizName } = useI18n();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const days = bi("day", "hari");
-  const month = bi("mo", "bln");
+  const days = "day";
+  const month = "mo";
 
   async function toDocument() {
     setBusy(true);
@@ -58,49 +58,46 @@ export function PlanCard({ plan }: { plan: BusinessPlan }) {
     }
   }
 
-  const left = plan.capital.budget_left_idr;
+  const left = plan.capital.budget_left_inr;
   const be = plan.break_even;
 
   return (
     <div className="mt-2 overflow-hidden rounded-xl border border-hairline bg-surface text-[12px]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-3 py-2">
         <p className="min-w-0 truncate font-semibold text-ink">
-          {bi("Business plan", "Rencana bisnis")} · {bizName(plan.business_id, plan.business_name)} · {plan.area_name}
+          {"Business plan"} · {bizName(plan.business_id, plan.business_name)} · {plan.area_name}
         </p>
         <span className="mono-label rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[9.5px] text-warn-text">
-          {bi("Scenario simulation", "Simulasi skenario")}
+          {"Scenario simulation"}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-px bg-hairline">
         {[
           {
-            label: bi("Start-up capital", "Modal awal"),
-            value: formatIdr(plan.capital.total_idr),
+            label: "Start-up capital",
+            value: formatInr(plan.capital.total_inr),
             note:
               left >= 0
                 ? left > 0
-                  ? bi(`${formatIdr(left)} of your budget unused`, `${formatIdr(left)} danamu belum terpakai`)
-                  : bi("your whole budget", "seluruh danamu")
-                : bi(`${formatIdr(-left)} over budget`, `kurang ${formatIdr(-left)}`),
+                  ? `${formatInr(left)} of your budget unused`
+                  : "your whole budget"
+                : `${formatInr(-left)} over budget`,
           },
           {
-            label: bi("Monthly costs", "Biaya bulanan"),
-            value: formatIdr(plan.monthly_costs.total_idr),
-            note: bi(
-              `rent ${formatIdr(plan.monthly_costs.rent_idr)}, wages ${formatIdr(plan.monthly_costs.staff_idr ?? 0)}`,
-              `sewa ${formatIdr(plan.monthly_costs.rent_idr)}, gaji ${formatIdr(plan.monthly_costs.staff_idr ?? 0)}`,
-            ),
+            label: "Monthly costs",
+            value: formatInr(plan.monthly_costs.total_inr),
+            note: `rent ${formatInr(plan.monthly_costs.rent_inr)}, wages ${formatInr(plan.monthly_costs.staff_inr ?? 0)}`,
           },
           {
-            label: bi("Operating break-even", "BEP operasional"),
+            label: "Operating break-even",
             value: be.operating_customers_per_day !== null ? `${formatInt(be.operating_customers_per_day)}/${days}` : "—",
-            note: be.operating_revenue_idr !== null ? `${formatIdr(be.operating_revenue_idr)}/${month}` : "",
+            note: be.operating_revenue_inr !== null ? `${formatInr(be.operating_revenue_inr)}/${month}` : "",
           },
           {
-            label: bi("Capital payback", "Balik modal"),
+            label: "Capital payback",
             value: `${formatInt(be.payback_customers_per_day)}/${days}`,
-            note: bi(`in ${be.payback_months_target} months`, `dalam ${be.payback_months_target} bulan`),
+            note: `in ${be.payback_months_target} months`,
           },
         ].map((cell) => (
           <div key={cell.label} className="bg-surface px-3 py-2">
@@ -115,10 +112,10 @@ export function PlanCard({ plan }: { plan: BusinessPlan }) {
         <table className="w-full min-w-[330px] border-collapse text-[11.5px]">
           <thead>
             <tr className="text-left font-mono text-[9.5px] uppercase text-ink-3">
-              <th className="py-1 font-medium">{bi("If you get", "Kalau dapat")}</th>
-              <th className="py-1 text-right font-medium">{bi("Cust./day", "Pelanggan/hari")}</th>
-              <th className="py-1 text-right font-medium">{bi("Op. profit/mo", "Laba operasi/bln")}</th>
-              <th className="py-1 text-right font-medium">{bi("Payback", "Balik modal")}</th>
+              <th className="py-1 font-medium">{"If you get"}</th>
+              <th className="py-1 text-right font-medium">{"Cust./day"}</th>
+              <th className="py-1 text-right font-medium">{"Op. profit/mo"}</th>
+              <th className="py-1 text-right font-medium">{"Payback"}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-hairline">
@@ -129,14 +126,14 @@ export function PlanCard({ plan }: { plan: BusinessPlan }) {
                 <td
                   className={cx(
                     "py-1 text-right font-mono",
-                    sc.monthly_operating_profit_idr < 0 ? "text-avoid" : "text-ink",
+                    sc.monthly_operating_profit_inr < 0 ? "text-avoid" : "text-ink",
                   )}
                 >
-                  {sc.monthly_operating_profit_idr < 0 ? "−" : ""}
-                  {formatIdr(Math.abs(sc.monthly_operating_profit_idr))}
+                  {sc.monthly_operating_profit_inr < 0 ? "−" : ""}
+                  {formatInr(Math.abs(sc.monthly_operating_profit_inr))}
                 </td>
                 <td className="py-1 text-right font-mono text-ink">
-                  {paybackLabel(sc.payback_months, bi("mo", "bln"))}
+                  {paybackLabel(sc.payback_months, "mo")}
                 </td>
               </tr>
             ))}
@@ -145,10 +142,7 @@ export function PlanCard({ plan }: { plan: BusinessPlan }) {
       </div>
 
       <p className="px-3 pb-2 text-[11px] leading-snug text-ink-3">
-        {bi(
-          `Target = the customers a day that win the capital back in ${be.payback_months_target} months. It is what you need, not what you will get.`,
-          `Target = jumlah pelanggan per hari supaya modal balik dalam ${be.payback_months_target} bulan. Ini yang kamu butuhkan, bukan ramalan.`,
-        )}
+        {`Target = the customers a day that win the capital back in ${be.payback_months_target} months. It is what you need, not what you will get.`}
       </p>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-hairline px-3 py-2">
@@ -159,15 +153,12 @@ export function PlanCard({ plan }: { plan: BusinessPlan }) {
           className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-strong bg-signal px-2.5 text-[11.5px] font-medium text-ink transition-colors hover:bg-signal-dark hover:text-surface disabled:opacity-60"
         >
           {busy ? <Loader2 aria-hidden size={12} className="animate-spin" /> : <FileText aria-hidden size={12} />}
-          {bi("Turn into a PDF document", "Jadikan dokumen PDF")}
+          {"Turn into a PDF document"}
         </button>
         <span className="text-[10.5px] text-ink-3">
           {failed
-            ? bi("Could not open this spot's data. Try again.", "Data titik ini belum bisa dibuka. Coba lagi.")
-            : bi(
-                "Preview first, revise with AI, then export.",
-                "Pratinjau dulu, revisi dengan AI, lalu ekspor.",
-              )}
+            ? "Could not open this spot's data. Try again."
+            : "Preview first, revise with AI, then export."}
         </span>
       </div>
     </div>

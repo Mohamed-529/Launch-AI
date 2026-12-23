@@ -13,7 +13,6 @@ import type { LayersList } from "@deck.gl/core";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { cityMeta } from "@/lib/city";
-import { useI18n } from "@/lib/useI18n";
 
 /**
  * Keyless, open basemap (OpenFreeMap "positron", OpenMapTiles schema, OSM data).
@@ -35,7 +34,7 @@ const SATELLITE_TILES_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const SATELLITE_ATTRIBUTION =
   process.env.NEXT_PUBLIC_SATELLITE_ATTRIBUTION ?? "Imagery © Esri, Maxar, Earthstar Geographics";
-const SATELLITE_ID = "citylyst-satellite";
+const SATELLITE_ID = "launchgrid-satellite";
 
 /** Label ink per basemap: grey on paper, or white with a dark halo over imagery. */
 const LABEL_INK: Record<Basemap, { text: string; halo: string }> = {
@@ -178,7 +177,6 @@ export const BlueprintMap = forwardRef<MapRef, BlueprintMapProps>(function Bluep
 ) {
   const [failed, setFailed] = useState<string | null>(null);
   const [loadedMap, setLoadedMap] = useState<MapLibreMap | null>(null);
-  const { bi } = useI18n();
 
   useEffect(() => {
     if (loadedMap) applyBasemap(loadedMap, basemap);
@@ -188,17 +186,11 @@ export const BlueprintMap = forwardRef<MapRef, BlueprintMapProps>(function Bluep
     return (
       <div className="bp-grid flex h-full w-full items-center justify-center bg-canvas p-6">
         <div className="max-w-sm border border-hairline bg-surface p-4">
-          <p className="mono-label text-avoid">{bi("Map unavailable", "Peta tidak tersedia")}</p>
+          <p className="mono-label text-avoid">{"Map unavailable"}</p>
           <p className="mt-2 text-sm text-ink-2">
             {failed === "webgl"
-              ? bi(
-                  "This browser could not start WebGL. The ranked results and every number in the dossier still work without the map.",
-                  "Browser ini tidak dapat menjalankan WebGL. Daftar rekomendasi dan semua angka rincian tetap dapat digunakan tanpa peta.",
-                )
-              : `${failed} ${bi(
-                  "The ranked results and every number in the dossier still work without the map.",
-                  "Daftar rekomendasi dan semua angka rincian tetap dapat digunakan tanpa peta.",
-                )}`}
+              ? "This browser could not start WebGL. The ranked results and every number in the dossier still work without the map."
+              : `${failed} ${"The ranked results and every number in the dossier still work without the map."}`}
           </p>
         </div>
       </div>

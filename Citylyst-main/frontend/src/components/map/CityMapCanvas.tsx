@@ -12,7 +12,7 @@ import { useFade, usePrefersReducedMotion } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
 import { useSpotFigures } from "@/lib/useSpotFigures";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { AnchorPoint, BusinessType, HexCell, LngLat, PoiPoint } from "@/types/citylyst";
+import type { AnchorPoint, BusinessType, HexCell, LngLat, PoiPoint } from "@/types/launchgrid";
 import { BlueprintMap } from "./BlueprintMap";
 import { DEFAULT_CALLOUT_PLACEMENT, chooseCalloutPlacement, type CalloutPlacement } from "./calloutPlacement";
 import { fitView } from "./fitView";
@@ -142,9 +142,9 @@ export default function CityMapCanvas({
   const selectCell = useWorkspaceStore((s) => s.selectCell);
   const selectRecommendation = useWorkspaceStore((s) => s.selectRecommendation);
   const setHoveredRec = useWorkspaceStore((s) => s.setHoveredRec);
-  const applyMrAPreset = useWorkspaceStore((s) => s.applyMrAPreset);
+  const applyArjunPreset = useWorkspaceStore((s) => s.applyArjunPreset);
   const run = useWorkspaceStore((s) => s.run);
-  const { bi, bizShort, bizName } = useI18n();
+  const { bizShort, bizName } = useI18n();
 
   const [layerData, setLayerData] = useState<{ businessId: string; cells: HexCell[]; competitors: PoiPoint[] } | null>(
     null,
@@ -593,7 +593,7 @@ export default function CityMapCanvas({
   }, [calloutItem, calloutRaise, columnScale, compact, mapReady, settled]);
 
   const layerLabel = activeBusiness
-    ? `${bizShort(activeBusiness.id, activeBusiness.short_name)}${showCells ? "" : bi(" (hidden)", " (mati)")}`
+    ? `${bizShort(activeBusiness.id, activeBusiness.short_name)}${showCells ? "" : " (hidden)"}`
     : null;
   const legendVisible = Boolean(activeLayer) && showCells;
   // The legend's note follows what is on screen: flat fills, street-zoom outlines, or 3D columns.
@@ -633,7 +633,7 @@ export default function CityMapCanvas({
           <Marker longitude={home[0]} latitude={home[1]} anchor="center" style={{ zIndex: Z_PIN }}>
             <span
               className="flex size-6 items-center justify-center border border-blueprint bg-surface text-blueprint shadow-float"
-              title={bi("Home pin", "Pin rumah")}
+              title={"Home pin"}
             >
               <Home aria-hidden size={13} strokeWidth={1.75} />
             </span>
@@ -677,10 +677,7 @@ export default function CityMapCanvas({
                       }}
                       onMouseEnter={() => setHoveredRec(item.id)}
                       onMouseLeave={() => setHoveredRec(null)}
-                      aria-label={bi(
-                        `View recommendation ${item.rank}: ${bizName(item.business_id, item.business_name)} in ${item.area_name}`,
-                        `Lihat rekomendasi ${item.rank}: ${bizName(item.business_id, item.business_name)} di ${item.area_name}`,
-                      )}
+                      aria-label={`View recommendation ${item.rank}: ${bizName(item.business_id, item.business_name)} in ${item.area_name}`}
                       className={cx(
                         "flex size-6 items-center justify-center border font-mono text-[11px] font-semibold shadow-float",
                         "transition-transform duration-200 ease-bp hover:scale-110",
@@ -730,25 +727,22 @@ export default function CityMapCanvas({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-[13.5px] font-semibold text-ink">
-                  {bi(`Start exploring ${cityMeta().label} in 3 steps`, `Mulai jelajahi ${cityMeta().label} dalam 3 langkah`)}
+                  {`Start exploring ${cityMeta().label} in 3 steps`}
                 </p>
                 <p className="text-[12px] text-ink-2">
-                  {bi(
-                    "Set your budget on the left, or try Mr. A's Rp50M story to see how it works.",
-                    "Atur modal di panel kiri, atau coba contoh Pak A (Rp50 jt) untuk melihat hasilnya langsung.",
-                  )}
+                  {"Set your budget on the left, or try Arjun's ₹10L story to see how it works."}
                 </p>
               </div>
               <Button
                 size="sm"
                 variant="primary"
                 onClick={() => {
-                  applyMrAPreset();
+                  applyArjunPreset();
                   void run();
                 }}
               >
                 <Play aria-hidden size={12} strokeWidth={1.75} />
-                {bi("Try Mr. A's story", "Coba contoh Pak A")}
+                {"Try Arjun's story"}
               </Button>
             </div>
             <ol className="mt-2.5 grid grid-cols-3 gap-2 border-t border-hairline pt-2.5 text-[11.5px] leading-snug text-ink-2">
@@ -756,19 +750,19 @@ export default function CityMapCanvas({
                 <span className="mt-px flex size-4 shrink-0 items-center justify-center rounded-[2px] bg-ink font-mono text-[10px] font-semibold text-surface">
                   1
                 </span>
-                <span>{bi("Enter your budget on the left", "Atur modal awal di panel kiri")}</span>
+                <span>{"Enter your budget on the left"}</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <span className="mt-px flex size-4 shrink-0 items-center justify-center rounded-[2px] bg-signal font-mono text-[10px] font-semibold text-ink">
                   2
                 </span>
-                <span>{bi("Orange areas show open room", "Area oranye = masih banyak peluang")}</span>
+                <span>{"Orange areas show open room"}</span>
               </li>
               <li className="flex items-start gap-1.5">
                 <span className="mt-px flex size-4 shrink-0 items-center justify-center rounded-[2px] border border-strong bg-surface font-mono text-[10px] font-semibold text-ink">
                   3
                 </span>
-                <span>{bi("Click a spot for math & permits", "Klik lokasi untuk cek modal & izin")}</span>
+                <span>{"Click a spot for math & permits"}</span>
               </li>
             </ol>
           </div>
@@ -777,22 +771,19 @@ export default function CityMapCanvas({
 
       {layerError && (
         <div className="absolute left-1/2 top-3 z-10 -translate-x-1/2 border border-avoid/50 bg-surface px-3 py-1.5 text-[12.5px] text-avoid shadow-float">
-          {bi(
-            "Could not load the map overlay. Your ranked list is unaffected.",
-            "Lapisan warna peta gagal dimuat. Daftar rekomendasi tetap bisa dilihat.",
-          )}
+          {"Could not load the map overlay. Your ranked list is unaffected."}
         </div>
       )}
 
       {pinMode && (
         <div className="absolute left-1/2 top-3 z-10 -translate-x-1/2 border border-blueprint bg-surface px-3 py-1.5 text-[12.5px] font-medium text-blueprint shadow-float">
-          {bi("Click anywhere on the map to pin your home", "Klik titik mana saja di peta untuk menandai rumahmu")}
+          {"Click anywhere on the map to pin your home"}
         </div>
       )}
 
       {mode === "inspect_point" && !inspectPoint && !pinMode && (
         <div className="absolute left-1/2 top-3 z-10 -translate-x-1/2 border border-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium text-ink shadow-float">
-          {bi("Click any spot on the map to see what fits there", "Klik titik mana saja di peta untuk melihat usaha yang cocok")}
+          {"Click any spot on the map to see what fits there"}
         </div>
       )}
 

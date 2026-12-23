@@ -1,112 +1,82 @@
-import type { LngLat } from "@/types/citylyst";
+import type { LngLat } from "@/types/launchgrid";
 
 /**
- * Every regency (kabupaten) and city (kota) of East Java (Jawa Timur): 29 + 9 = 38.
+ * Major Indian metropolitan areas and Tier-2 growth hubs tracked by LaunchGrid.
  *
- * The city picker lists all of them so people can see where Citylyst is heading. A region is
- * selectable only when the backend has built it (`GET /cities`); the rest show as "coming soon".
- * `regionId` links a catalog entry to its backend region config (configs/regions/<id>.yaml).
- *
- * `dot` places the region on the schematic province map in the picker: roughly the middle of a
- * regency and the downtown of a city, so a kota and the kabupaten around it do not sit on top of
- * each other. It is not a boundary or a seat of government, and the analysis never reads it.
+ * The four Tier-1 launch metros (Chennai, Bengaluru, Hyderabad, and Delhi) are live and selectable;
+ * additional Indian cities appear as "coming soon" on the schematic India map in the city picker.
  */
-export type RegionKind = "kota" | "kabupaten";
+export type RegionKind = "metro" | "tier2";
 
-export interface ProvinceRegion {
-  /** BPS (Badan Pusat Statistik) region code. */
-  bpsCode: string;
-  /** Name without the "Kota"/"Kabupaten" prefix. */
+export interface IndiaRegion {
+  /** Census of India district / metro code. */
+  censusCode: string;
+  /** City display name. */
   name: string;
+  /** Indian state or union territory. */
+  state: string;
   kind: RegionKind;
   dot: LngLat;
   /** Backend region id, set once a region config exists for it. */
   regionId?: string;
 }
 
-export const PROVINCE_NAME = "Jawa Timur";
+export const COUNTRY_NAME = "India";
 
-export const EAST_JAVA_REGIONS: ProvinceRegion[] = [
-  // ---------------------------------------------------------------- kabupaten (3501–3529)
-  { bpsCode: "3501", name: "Pacitan", kind: "kabupaten", dot: [111.15, -8.12] },
-  { bpsCode: "3502", name: "Ponorogo", kind: "kabupaten", dot: [111.5, -7.9] },
-  { bpsCode: "3503", name: "Trenggalek", kind: "kabupaten", dot: [111.66, -8.14] },
-  { bpsCode: "3504", name: "Tulungagung", kind: "kabupaten", dot: [111.9, -8.12] },
-  { bpsCode: "3505", name: "Blitar", kind: "kabupaten", dot: [112.27, -8.18] },
-  { bpsCode: "3506", name: "Kediri", kind: "kabupaten", dot: [112.18, -7.8] },
-  { bpsCode: "3507", name: "Malang", kind: "kabupaten", dot: [112.66, -8.2] },
-  { bpsCode: "3508", name: "Lumajang", kind: "kabupaten", dot: [113.18, -8.12], regionId: "lumajang" },
-  { bpsCode: "3509", name: "Jember", kind: "kabupaten", dot: [113.65, -8.2] },
-  { bpsCode: "3510", name: "Banyuwangi", kind: "kabupaten", dot: [114.18, -8.3] },
-  { bpsCode: "3511", name: "Bondowoso", kind: "kabupaten", dot: [113.88, -7.95] },
-  { bpsCode: "3512", name: "Situbondo", kind: "kabupaten", dot: [113.98, -7.74] },
-  { bpsCode: "3513", name: "Probolinggo", kind: "kabupaten", dot: [113.42, -7.86] },
-  { bpsCode: "3514", name: "Pasuruan", kind: "kabupaten", dot: [112.78, -7.74] },
-  { bpsCode: "3515", name: "Sidoarjo", kind: "kabupaten", dot: [112.7, -7.45] },
-  { bpsCode: "3516", name: "Mojokerto", kind: "kabupaten", dot: [112.53, -7.6] },
-  { bpsCode: "3517", name: "Jombang", kind: "kabupaten", dot: [112.25, -7.55] },
-  { bpsCode: "3518", name: "Nganjuk", kind: "kabupaten", dot: [111.9, -7.6] },
-  { bpsCode: "3519", name: "Madiun", kind: "kabupaten", dot: [111.68, -7.55] },
-  { bpsCode: "3520", name: "Magetan", kind: "kabupaten", dot: [111.35, -7.68] },
-  { bpsCode: "3521", name: "Ngawi", kind: "kabupaten", dot: [111.36, -7.44] },
-  { bpsCode: "3522", name: "Bojonegoro", kind: "kabupaten", dot: [111.8, -7.25] },
-  { bpsCode: "3523", name: "Tuban", kind: "kabupaten", dot: [111.92, -6.96] },
-  { bpsCode: "3524", name: "Lamongan", kind: "kabupaten", dot: [112.3, -7.1] },
-  { bpsCode: "3525", name: "Gresik", kind: "kabupaten", dot: [112.55, -7.16] },
-  { bpsCode: "3526", name: "Bangkalan", kind: "kabupaten", dot: [112.88, -7.05] },
-  { bpsCode: "3527", name: "Sampang", kind: "kabupaten", dot: [113.25, -7.1] },
-  { bpsCode: "3528", name: "Pamekasan", kind: "kabupaten", dot: [113.5, -7.1] },
-  { bpsCode: "3529", name: "Sumenep", kind: "kabupaten", dot: [113.9, -7.02] },
-  // ---------------------------------------------------------------- kota (3571–3579)
-  { bpsCode: "3571", name: "Kediri", kind: "kota", dot: [112.0119, -7.8166] },
-  { bpsCode: "3572", name: "Blitar", kind: "kota", dot: [112.1681, -8.0983] },
-  { bpsCode: "3573", name: "Malang", kind: "kota", dot: [112.6326, -7.9666], regionId: "malang" },
-  { bpsCode: "3574", name: "Probolinggo", kind: "kota", dot: [113.2159, -7.7543] },
-  { bpsCode: "3575", name: "Pasuruan", kind: "kota", dot: [112.9075, -7.6453] },
-  { bpsCode: "3576", name: "Mojokerto", kind: "kota", dot: [112.4338, -7.4722] },
-  { bpsCode: "3577", name: "Madiun", kind: "kota", dot: [111.5239, -7.6298] },
-  { bpsCode: "3578", name: "Surabaya", kind: "kota", dot: [112.7521, -7.2575], regionId: "surabaya" },
-  { bpsCode: "3579", name: "Batu", kind: "kota", dot: [112.5239, -7.8671] },
+export const INDIA_REGIONS: IndiaRegion[] = [
+  // ---------------------------------------------------------------- Live Indian Metros (4)
+  { censusCode: "33603", name: "Chennai", state: "Tamil Nadu", kind: "metro", dot: [80.2707, 13.0827], regionId: "chennai" },
+  { censusCode: "29572", name: "Bengaluru", state: "Karnataka", kind: "metro", dot: [77.5946, 12.9716], regionId: "bengaluru" },
+  { censusCode: "36536", name: "Hyderabad", state: "Telangana", kind: "metro", dot: [78.4867, 17.385], regionId: "hyderabad" },
+  { censusCode: "07090", name: "Delhi", state: "NCT of Delhi", kind: "metro", dot: [77.209, 28.6139], regionId: "delhi" },
+  // ---------------------------------------------------------------- Upcoming Metros
+  { censusCode: "27519", name: "Mumbai", state: "Maharashtra", kind: "metro", dot: [72.8777, 19.076] },
+  { censusCode: "27521", name: "Pune", state: "Maharashtra", kind: "metro", dot: [73.8567, 18.5204] },
+  { censusCode: "19342", name: "Kolkata", state: "West Bengal", kind: "metro", dot: [88.3639, 22.5726] },
+  { censusCode: "24474", name: "Ahmedabad", state: "Gujarat", kind: "metro", dot: [72.5714, 23.0225] },
+  // ---------------------------------------------------------------- Upcoming Tier-2 Growth Cities
+  { censusCode: "32595", name: "Kochi", state: "Kerala", kind: "tier2", dot: [76.2673, 9.9312] },
+  { censusCode: "33632", name: "Coimbatore", state: "Tamil Nadu", kind: "tier2", dot: [76.9558, 11.0168] },
+  { censusCode: "08110", name: "Jaipur", state: "Rajasthan", kind: "tier2", dot: [75.7873, 26.9124] },
+  { censusCode: "04055", name: "Chandigarh", state: "Chandigarh", kind: "tier2", dot: [76.7794, 30.7333] },
+  { censusCode: "23439", name: "Indore", state: "Madhya Pradesh", kind: "tier2", dot: [75.8577, 22.7196] },
+  { censusCode: "24492", name: "Surat", state: "Gujarat", kind: "tier2", dot: [72.8311, 21.1702] },
+  { censusCode: "27505", name: "Nagpur", state: "Maharashtra", kind: "tier2", dot: [79.0882, 21.1458] },
+  { censusCode: "28544", name: "Visakhapatnam", state: "Andhra Pradesh", kind: "tier2", dot: [83.2185, 17.6868] },
+  { censusCode: "09157", name: "Lucknow", state: "Uttar Pradesh", kind: "tier2", dot: [80.9462, 26.8467] },
+  { censusCode: "32601", name: "Thiruvananthapuram", state: "Kerala", kind: "tier2", dot: [76.9366, 8.5241] },
+  { censusCode: "29577", name: "Mysuru", state: "Karnataka", kind: "tier2", dot: [76.6394, 12.2958] },
+  { censusCode: "33623", name: "Madurai", state: "Tamil Nadu", kind: "tier2", dot: [78.1198, 9.9252] },
 ];
 
-/** "Kota Malang" / "Kabupaten Malang" (or the short "Kab." form), as BPS writes them. */
-export function regionFullName(region: ProvinceRegion, short = false): string {
-  const prefix = region.kind === "kota" ? "Kota" : short ? "Kab." : "Kabupaten";
-  return `${prefix} ${region.name}`;
+export function regionFullName(region: IndiaRegion, short = false): string {
+  return short ? region.name : `${region.name}, ${region.state}`;
 }
 
-/** Catalog entry for a backend region id, if the catalog has one. */
-export function regionForCity(cityId: string): ProvinceRegion | undefined {
-  return EAST_JAVA_REGIONS.find((r) => r.regionId === cityId);
+export function regionForCity(cityId: string): IndiaRegion | undefined {
+  return INDIA_REGIONS.find((r) => r.regionId === cityId);
 }
 
 export interface RegionGroups {
-  /** Built regions, in the backend's order (the pinned section of the picker). */
-  available: ProvinceRegion[];
-  /** Everything else, kota first, then kabupaten, each alphabetical. */
-  upcoming: ProvinceRegion[];
+  available: IndiaRegion[];
+  upcoming: IndiaRegion[];
 }
 
-/**
- * Split the catalog into what can be opened now and what is still coming. A built city the catalog
- * does not know yet (a new region config) still shows up, under its own id, so it is never hidden.
- */
 export function groupRegions(builtIds: string[], labelFor: (id: string) => string): RegionGroups {
   const built = new Set(builtIds);
   const available = builtIds.map(
-    (id): ProvinceRegion =>
-      regionForCity(id) ?? { bpsCode: id, name: labelFor(id), kind: "kota", dot: [0, 0], regionId: id },
+    (id): IndiaRegion =>
+      regionForCity(id) ?? { censusCode: id, name: labelFor(id), state: "India", kind: "metro", dot: [0, 0], regionId: id },
   );
-  const upcoming = EAST_JAVA_REGIONS.filter((r) => !r.regionId || !built.has(r.regionId)).sort((a, b) =>
-    a.kind === b.kind ? a.name.localeCompare(b.name, "id") : a.kind === "kota" ? -1 : 1,
+  const upcoming = INDIA_REGIONS.filter((r) => !r.regionId || !built.has(r.regionId)).sort((a, b) =>
+    a.kind === b.kind ? a.name.localeCompare(b.name, "en-IN") : a.kind === "metro" ? -1 : 1,
   );
   return { available, upcoming };
 }
 
-/** Case-insensitive, word-by-word match: "kab mal", "kota batu", "jember", "3509" all work. */
-export function matchesRegionQuery(region: ProvinceRegion, query: string): boolean {
+export function matchesRegionQuery(region: IndiaRegion, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const haystack = `${regionFullName(region)} ${regionFullName(region, true)} ${region.bpsCode}`.toLowerCase();
+  const haystack = `${region.name} ${region.state} ${region.censusCode}`.toLowerCase();
   return q.split(/\s+/).every((word) => haystack.includes(word));
 }

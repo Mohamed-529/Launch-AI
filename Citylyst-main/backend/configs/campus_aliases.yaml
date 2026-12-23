@@ -1,43 +1,41 @@
-# Acronyms, old names and English names that refer to the same higher-education institution.
-# Keys and values are compared after lower-casing and removing punctuation. Edit freely; the `campuses`
-# step uses this to group campus locations under one institution before you verify them in PDDikti.
+# Acronyms, alternate names and English variants referring to the same higher-education institution
+# across Chennai, Bengaluru, Hyderabad, and Delhi. Used by the `campuses` pipeline step before AISHE verification.
 aliases:
-  ittelkom surabaya: telkom university surabaya
-  it telkom surabaya: telkom university surabaya
-  institut teknologi telkom surabaya: telkom university surabaya
-  unair: universitas airlangga
-  its: institut teknologi sepuluh nopember
-  sepuluh nopember institute of technology: institut teknologi sepuluh nopember
-  unesa: universitas negeri surabaya
-  uinsa: universitas islam negeri sunan ampel surabaya
-  uin sunan ampel surabaya: universitas islam negeri sunan ampel surabaya
-  pens: politeknik elektronika negeri surabaya
-  ppns: politeknik perkapalan negeri surabaya
-  ubaya: universitas surabaya
-  petra christian university: universitas kristen petra
-  upn veteran jawa timur: universitas pembangunan nasional veteran jawa timur
-  ub: universitas brawijaya
-  brawijaya university: universitas brawijaya
-  um: universitas negeri malang
-  umm: universitas muhammadiyah malang
-  polinema: politeknik negeri malang
-  uin malang: universitas islam negeri maulana malik ibrahim malang
-  uin maliki: universitas islam negeri maulana malik ibrahim malang
-  uin maulana malik ibrahim malang: universitas islam negeri maulana malik ibrahim malang
-  uin sunan ampel: universitas islam negeri sunan ampel surabaya
-  universitas negeri sunan ampel: universitas islam negeri sunan ampel surabaya
-  airlangga university: universitas airlangga
-  hang tuah university: universitas hang tuah
-  institut teknologi sepuluh november: institut teknologi sepuluh nopember
-  umaha university: universitas maarif hasyim latif
-  # Renamed institutions and common misspellings
-  sekolah tinggi ilmu ekonomi perbanas: universitas hayam wuruk perbanas
-  universitas nadhlatul ulama surabaya: universitas nahdlatul ulama surabaya
-  universitas muhhamadiyah malang: universitas muhammadiyah malang
+  iitm: indian institute of technology madras
+  iit madras: indian institute of technology madras
+  ceg guindy: anna university
+  mit chromepet: anna university
+  srmist: srm institute of science and technology
+  srm university: srm institute of science and technology
+  vit chennai: vellore institute of technology chennai
+  mmc chennai: madras medical college
+  iisc: indian institute of science bengaluru
+  iisc bangalore: indian institute of science bengaluru
+  iimb: indian institute of management bangalore
+  rvce: r v college of engineering
+  bmsce: b m s college of engineering
+  pesu: pes university
+  iiitb: international institute of information technology bangalore
+  iiit bangalore: international institute of information technology bangalore
+  iith: indian institute of technology hyderabad
+  iiith: international institute of information technology hyderabad
+  iiit hyderabad: international institute of information technology hyderabad
+  uoh: university of hyderabad
+  hcu: university of hyderabad
+  ou hyderabad: osmania university
+  jntuh: jawaharlal nehru technological university hyderabad
+  isb hyderabad: indian school of business
+  bits hyderabad: bits pilani hyderabad campus
+  iitd: indian institute of technology delhi
+  iit delhi: indian institute of technology delhi
+  du north campus: university of delhi
+  du south campus: university of delhi
+  jnu: jawaharlal nehru university
+  jmi: jamia millia islamia
+  aiims delhi: all india institute of medical sciences new delhi
+  dtu: delhi technological university
+  nsut: netaji subhas university of technology
+  iiitd: indraprastha institute of information technology delhi
 
-# Labels that are not real higher-education institutions (likely joke or vandalised map entries). Remove a
-# line if PDDikti does list the institution.
 exclude:
-  - universitas kimcil nakal lumajang
-  - universitas pembalap indonesia
-  - universitas pembangkit nuklir surabaya
+  - test university placeholder

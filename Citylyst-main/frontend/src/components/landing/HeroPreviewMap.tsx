@@ -11,7 +11,7 @@ import { IS_FIXTURE, api } from "@/lib/api/client";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 import { roomLevel } from "@/lib/ranking";
 import { useI18n } from "@/lib/useI18n";
-import type { HexCell, RecommendationItem } from "@/types/citylyst";
+import type { HexCell, RecommendationItem } from "@/types/launchgrid";
 
 const PREVIEW_BUSINESS = "laundry";
 
@@ -25,7 +25,7 @@ export default function HeroPreviewMap() {
   const cityId = useCurrentCity();
   const containerRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const { locale, bi, bizName, bizShort } = useI18n();
+  const { locale, bizName, bizShort } = useI18n();
   const [cells, setCells] = useState<HexCell[] | null>(null);
   const [lead, setLead] = useState<RecommendationItem | null>(null);
   const [ready, setReady] = useState(false);
@@ -45,7 +45,7 @@ export default function HeroPreviewMap() {
         const dossier = await api.dossier({
           h3_index: best.h3_index,
           business_id: PREVIEW_BUSINESS,
-          budget_idr: 50_000_000,
+          budget_inr: 1_000_000,
           profile: { skills: [], time: null, risk: null },
         });
         if (alive) setLead(dossier);
@@ -124,7 +124,7 @@ export default function HeroPreviewMap() {
         layers={layers}
         interactive={false}
         initialViewState={
-          cityMeta().id === "surabaya"
+          cityMeta().id === "chennai"
             ? { longitude: 112.742, latitude: -7.277, zoom: 11.05, pitch: 54, bearing: -18 }
             : { longitude: cityMeta().center[0], latitude: cityMeta().center[1], zoom: cityMeta().zoom - 0.1, pitch: 54, bearing: -18 }
         }
@@ -133,7 +133,7 @@ export default function HeroPreviewMap() {
         {lead && (
           <HexCallout
             position={lead.centroid}
-            title={`${bi("Ex:", "Cth:")} ${bizName(lead.business_id, lead.business_name)}`}
+            title={`${"Ex:"} ${bizName(lead.business_id, lead.business_name)}`}
             expected={lead.scores.expected_count}
             existing={lead.scores.existing_count}
             room={roomLevel(lead.scores.gap, lead.scores.expected_count)}
@@ -145,34 +145,34 @@ export default function HeroPreviewMap() {
 
       <div className="pointer-events-none absolute left-3 top-3 border border-hairline bg-surface/95 px-2.5 py-1.5">
         <p className="mono-label text-ink-3">
-          {cityMeta(cityId).label} · {bi("3D neighborhood map", "Peta lingkungan 3D")}
+          {cityMeta(cityId).label} · {"3D neighborhood map"}
         </p>
         <p className="text-[12px] font-medium text-ink">
-          {bizShort(PREVIEW_BUSINESS, "Laundry")} — {bi("rivals vs similar areas", "pesaing vs area mirip")}
+          {bizShort(PREVIEW_BUSINESS, "Laundry")} — {"rivals vs similar areas"}
         </p>
         <p className="text-[11px] text-ink-3">
-          {bi("Taller = stronger demand · Orange = more room", "Lebih tinggi = permintaan kuat · Oranye = peluang besar")}
+          {"Taller = stronger demand · Orange = more room"}
         </p>
       </div>
 
       <div className="absolute bottom-3 left-3">
         {IS_FIXTURE ? (
-          <FixtureBadge locale={locale} label={bi("Sample preview data", "Data contoh pratinjau")} />
+          <FixtureBadge locale={locale} label={"Sample preview data"} />
         ) : (
           <span className="mono-label border border-strong bg-surface px-1.5 py-0.5 text-ink">
-            {bi("Live city data", "Data kota live")}
+            {"Live city data"}
           </span>
         )}
       </div>
 
       {(!cells || !ready) && !failed && (
         <p className="mono-label bp-pulse absolute right-3 top-3 border border-hairline bg-surface px-1.5 py-1 text-ink-3">
-          {bi("Loading map…", "Memuat peta…")}
+          {"Loading map…"}
         </p>
       )}
       {failed && (
         <p className="absolute right-3 top-3 border border-avoid/50 bg-surface px-2 py-1 text-[12px] text-avoid">
-          {bi("Preview map could not load", "Peta pratinjau gagal dimuat")}
+          {"Preview map could not load"}
         </p>
       )}
     </div>

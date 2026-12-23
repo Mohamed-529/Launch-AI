@@ -50,13 +50,13 @@ class Settings(BaseSettings):
     agent_llm_chat_runs_per_day: int = 25
     agent_cache_size: int = 256  # identical requests on the same artefacts reuse the LLM narrative
 
-    citylyst_data_dir: Path = Path("./data/processed")
-    citylyst_artifact_version: str = ""
+    launchgrid_data_dir: Path = Path("./data/processed")
+    launchgrid_artifact_version: str = ""
     # Optional: tarball of data/processed/<region>/api/ fetched at startup when the data folder is empty.
-    citylyst_artifacts_url: str = ""
-    citylyst_artifacts_sha256: str = ""
-    # Hide regions whose data readiness is "limited_data" (e.g. Lumajang) from every endpoint.
-    citylyst_hide_limited_regions: bool = False
+    launchgrid_artifacts_url: str = ""
+    launchgrid_artifacts_sha256: str = ""
+    # Hide regions whose data readiness is "limited_data" (e.g. Hyderabad) from every endpoint.
+    launchgrid_hide_limited_regions: bool = False
     cors_origins: str = "http://localhost:3000,http://localhost:3001,http://localhost:3002"
     # Optional: origins matched by pattern on top of the list, e.g. Vercel preview URLs whose hash changes per deploy.
     cors_origin_regex: str = ""

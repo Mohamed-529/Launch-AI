@@ -25,7 +25,7 @@ PROMPT_VERSION = "2026-11-30.1"
 BATCH_SIZE = 40
 CONFIDENCE = ("high", "medium", "low")
 
-SYSTEM = """You label places in Indonesian cities for a study of where small businesses are. Each item is one \
+SYSTEM = """You label places in Indian cities for a study of where small businesses are. Each item is one \
 place from an open map dataset: its name, its brand if any, and the category the source gave it. Source \
 categories are often wrong (many come from self-made social-media pages), so the name is the strongest evidence.
 

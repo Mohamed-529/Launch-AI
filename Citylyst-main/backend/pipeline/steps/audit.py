@@ -4,7 +4,7 @@ Outputs under data/processed/<region>/audit/:
   coverage.csv / coverage.json   one row per business type, with a provisional readiness status
   coverage_contract.json         the same counts in the frontend `DataCoverageRow` shape
   substitutes.csv                chain and substitute classes (minimarket chains, hotels, ...)
-  kecamatan.csv                  mapped business POIs per kecamatan (spatial unevenness of mapping)
+  zone.csv                  mapped business POIs per zone (spatial unevenness of mapping)
   samples.csv                    random POIs per type and source, for manual precision checks
   poi_merged.parquet             de-duplicated POIs with cluster ids and contributing sources
 """
@@ -44,7 +44,7 @@ def run(region: Region) -> None:
     audit_dir = processed_dir(region.id, "audit")
     poi = pd.read_parquet(out / "poi_classified.parquet")
     areas = gpd.read_parquet(out / "areas.parquet")
-    kec = gpd.read_parquet(out / "kecamatan.parquet")
+    kec = gpd.read_parquet(out / "zone.parquet")
     core = areas.loc[areas["area"] == "core"].geometry.iloc[0]
 
     poi["class"] = poi["business_id"].fillna("sub:" + poi["substitute"].fillna(""))
@@ -152,7 +152,7 @@ def run(region: Region) -> None:
         kec.assign(area_km2=kec_metric_area)[["adm3_name", "adm2_name", "area_km2"]], on=["adm2_name", "adm3_name"]
     )
     per_kec["poi_per_km2"] = (per_kec["business_poi"] / per_kec["area_km2"]).round(1)
-    per_kec.sort_values("poi_per_km2", ascending=False).to_csv(audit_dir / "kecamatan.csv", index=False)
+    per_kec.sort_values("poi_per_km2", ascending=False).to_csv(audit_dir / "zone.csv", index=False)
 
     samples = (
         poi[poi["business_id"].notna()]

@@ -1,11 +1,10 @@
 [project]
-name = "citylyst-backend"
+name = "launchgrid-backend"
 version = "0.1.0"
-description = "Citylyst spatial data pipeline, scoring engine, REST API and AI agent"
+description = "LaunchGrid spatial data pipeline, scoring engine, REST API and AI agent for Indian metros"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    # What the API needs at runtime (the deploy image installs only these).
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "pydantic>=2.9",
@@ -20,14 +19,13 @@ dependencies = [
 ]
 
 [project.scripts]
-citylyst-pipeline = "pipeline.cli:main"
+launchgrid-pipeline = "pipeline.cli:main"
 
 [dependency-groups]
 dev = [
     "pytest>=8.3",
     "ruff>=0.7",
 ]
-# The offline pipeline (data, geo, models). Installed locally by default, left out of the API image.
 pipeline = [
     "duckdb>=1.1",
     "geopandas>=1.0",

@@ -14,14 +14,14 @@ CONFIG_DIR = BACKEND_DIR / "configs"
 DATA_DIR = BACKEND_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 
-# Metric CRS for distances and buffers in East Java (UTM zone 49S).
+# Metric CRS for distances and buffers in India (UTM zone 49S).
 METRIC_CRS = "EPSG:32749"
 WGS84 = "EPSG:4326"
 
 
 @dataclass(frozen=True)
 class AdminRef:
-    bps_code: str
+    census_code: str
     boundary_name: str
 
 
@@ -30,7 +30,7 @@ class Region:
     id: str
     name: str
     province: str
-    bps_code: str
+    census_code: str
     core: tuple[AdminRef, ...]
     buffer_km: float
     buffer_neighbours: tuple[AdminRef, ...]
@@ -39,7 +39,7 @@ class Region:
     map: dict[str, Any] = field(default_factory=dict)
     # Official resident total the population grid is scaled to: {total, year, source, url}.
     population: dict[str, Any] = field(default_factory=dict)
-    # Minimum wage for the staff line of the cost assumptions: {umk_idr, year, source}.
+    # Minimum wage for the staff line of the cost assumptions: {minimum_wage_inr, year, source}.
     labor: dict[str, Any] = field(default_factory=dict)
     # business_id → {count, year, source, url}: how many a public register lists in the region.
     official_counts: dict[str, Any] = field(default_factory=dict)
@@ -64,11 +64,11 @@ def load_region(region_id: str) -> Region:
         id=raw["id"],
         name=raw["name"],
         province=raw["province"],
-        bps_code=str(raw["bps_code"]),
-        core=tuple(AdminRef(str(c["bps_code"]), c["boundary_name"]) for c in raw["core"]),
+        census_code=str(raw["census_code"]),
+        core=tuple(AdminRef(str(c["census_code"]), c["boundary_name"]) for c in raw["core"]),
         buffer_km=float(raw["buffer_km"]),
         buffer_neighbours=tuple(
-            AdminRef(str(c["bps_code"]), c["boundary_name"]) for c in raw.get("buffer_neighbours") or []
+            AdminRef(str(c["census_code"]), c["boundary_name"]) for c in raw.get("buffer_neighbours") or []
         ),
         h3_resolution=int(raw["h3_resolution"]),
         built_up_mask=raw.get("built_up_mask") or {},

@@ -1,7 +1,7 @@
 """S10 (collection): external-factor layers per H3 cell, ready for the Phase 2–3 models.
 
   trend     GHS-POP and GHS-BUILT-S epochs (2015, 2020, 2025, 2030 projection): population and built-up
-            growth per cell. Source tiles cover all of East Java, so they are reused for every region.
+            growth per cell. Source tiles cover all of India, so they are reused for every region.
   wealth    Meta Relative Wealth Index (≈2.4 km points, CC BY-NC 4.0: research use only).
   digital   Ookla fixed and mobile download speeds (zoom-16 tiles, CC BY-NC-SA 4.0: research use only).
   land      ESA WorldCover 10 m shares of cropland, tree cover, built-up and water (for farm-supply demand).
@@ -145,12 +145,12 @@ def _rwi(grid: pd.DataFrame, bounds) -> pd.DataFrame:
     if not dest.exists():
         package = httpx.get(meta["api_url"], headers={"User-Agent": USER_AGENT}, timeout=60).json()["result"]
         url = next(r["url"] for r in package["resources"] if "Quadkeys" in r["name"])
-        print("  download RWI (93 countries, ~120 MB) and keep Indonesia")
+        print("  download RWI (93 countries, ~120 MB) and keep India")
         body = httpx.get(url, headers={"User-Agent": USER_AGENT}, timeout=600, follow_redirects=True).content
         df = pd.read_csv(io.BytesIO(body))
         df = df[(df["latitude"].between(-11.5, 6.5)) & (df["longitude"].between(94.5, 141.5))]
         df.to_csv(dest, index=False)
-        record("rwi", dest, url=url, license=meta["license"], version=meta["version"], note="Indonesia bbox subset")
+        record("rwi", dest, url=url, license=meta["license"], version=meta["version"], note="India bbox subset")
     rwi = pd.read_csv(dest)
     minx, miny, maxx, maxy = bounds
     rwi = rwi[rwi["longitude"].between(minx - 0.05, maxx + 0.05) & rwi["latitude"].between(miny - 0.05, maxy + 0.05)]

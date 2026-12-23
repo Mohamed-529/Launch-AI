@@ -5,7 +5,7 @@ import { ArrowUp, MessageSquare, Sparkles, X } from "lucide-react";
 import { cx } from "@/components/blueprint/primitives";
 import { hasFieldChanges, spotStorageKey } from "@/lib/calibration";
 import { CITIES, CITY_SWITCHING, cityMeta, currentCity, featuredAreaNames } from "@/lib/city";
-import { formatIdr } from "@/lib/format";
+import { formatInr } from "@/lib/format";
 import { useIsDesktop } from "@/lib/hooks";
 import { mentionedBudget, parseBudgetChange, parseComparePair } from "@/lib/query";
 import { useI18n } from "@/lib/useI18n";
@@ -26,7 +26,7 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
   const notice = useWorkspaceStore((s) => s.notice);
   const setNotice = useWorkspaceStore((s) => s.setNotice);
   const setBudget = useWorkspaceStore((s) => s.setBudget);
-  const budgetIdr = useWorkspaceStore((s) => s.budgetIdr);
+  const budgetInr = useWorkspaceStore((s) => s.budgetInr);
   const run = useWorkspaceStore((s) => s.run);
   const openCompare = useWorkspaceStore((s) => s.openCompare);
 
@@ -42,17 +42,17 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
   const hasField = useWorkspaceStore((s) => (spotKey ? hasFieldChanges(s.fieldFindings[spotKey]) : false));
 
   const [text, setText] = useState("");
-  // An amount in the last question ("kalau modal 5 juta?"): offered as a rerun, never switched to unasked.
+  // An amount in the last question ("what if my budget is ₹5L?"): offered as a rerun, never switched to unasked.
   const [offeredBudget, setOfferedBudget] = useState<number | null>(null);
   const isDesktop = useIsDesktop();
-  const { locale, t, bi } = useI18n();
+  const { locale, t } = useI18n();
 
   const recs = result?.recommendations ?? [];
   const cityId = currentCity();
   const hereLabel = cityMeta(cityId).label;
   const otherLabel = cityMeta(Object.keys(CITIES).find((id) => id !== cityId) ?? cityId).label;
   // A busy district of this city that the list left out: a natural "why not there?" question.
-  const listed = new Set(recs.flatMap((r) => [r.area_name, r.kecamatan ?? ""]).map((n) => n.toLowerCase()));
+  const listed = new Set(recs.flatMap((r) => [r.area_name, r.zone ?? ""]).map((n) => n.toLowerCase()));
   const missingArea = featuredAreaNames(cityId).find((name) => !listed.has(name.toLowerCase()));
   const ready = runStatus === "done" && Boolean(result);
   const busy = runStatus === "running" || discussionStatus === "streaming";
@@ -60,8 +60,8 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
   function rerunWith(budget: number) {
     setOfferedBudget(null);
     setBudget(budget);
-    void run({ budget_idr: budget });
-    setNotice(bi(`Budget changed to ${formatIdr(budget)}.`, `Modal diubah menjadi ${formatIdr(budget)}.`));
+    void run({ budget_inr: budget });
+    setNotice(`Budget changed to ${formatInr(budget)}.`);
   }
 
   // A confirmation is news for a few seconds; left up, "saved" still showed after the entry was deleted.
@@ -86,10 +86,7 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
         setNotice(null);
       } else {
         setNotice(
-          bi(
-            `There ${recs.length === 1 ? "is only 1 result" : `are only ${recs.length} results`} to compare.`,
-            `Hanya ada ${recs.length} hasil untuk dibandingkan.`,
-          ),
+          `There ${recs.length === 1 ? "is only 1 result" : `are only ${recs.length} results`} to compare.`,
         );
       }
       return;
@@ -105,7 +102,7 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
     setText("");
     setNotice(null);
     const mentioned = mentionedBudget(value);
-    setOfferedBudget(mentioned && Math.abs(mentioned - budgetIdr) >= 1 ? mentioned : null);
+    setOfferedBudget(mentioned && Math.abs(mentioned - budgetInr) >= 1 ? mentioned : null);
     void sendDiscussion(value);
   }
 
@@ -117,21 +114,21 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
   const defaultSuggestions: string[] = selected
     ? [
         hasField
-          ? bi("Re-evaluate with my field findings", "Evaluasi ulang dengan hasil surveiku")
+          ? "Re-evaluate with my field findings"
           : ownsSpace
-            ? bi("What if there are 2 more rivals?", "Bagaimana jika ada 2 pesaing lagi?")
-            : bi("What if there are 2 more rivals & higher rent?", "Bagaimana jika ada 2 pesaing lagi & sewa naik?"),
-        bi("Other businesses at this spot?", "Usaha lain yang cocok di titik ini?"),
+            ? "What if there are 2 more rivals?"
+            : "What if there are 2 more rivals & higher rent?",
+        "Other businesses at this spot?",
       ]
     : [
         recs.length >= 2
-          ? bi("Make a business plan for #1", "Buatkan rencana bisnis untuk #1")
+          ? "Make a business plan for #1"
           : CITY_SWITCHING
-            ? bi(`Compare ${hereLabel} vs ${otherLabel}`, `Bandingkan ${hereLabel} vs ${otherLabel}`)
-            : bi("Other businesses at spot #1?", "Usaha lain di titik #1?"),
+            ? `Compare ${hereLabel} vs ${otherLabel}`
+            : "Other businesses at spot #1?",
         missingArea
-          ? bi(`Why is ${missingArea} not in the results?`, `Kenapa ${missingArea} tidak muncul di hasil?`)
-          : bi("Compare risks of #1 vs #2", "Bandingkan risiko #1 vs #2"),
+          ? `Why is ${missingArea} not in the results?`
+          : "Compare risks of #1 vs #2",
       ];
 
   const suggestions = (discussionSuggestions.length > 0 ? discussionSuggestions : defaultSuggestions).slice(0, 2);
@@ -142,7 +139,7 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
           <button
             type="button"
             onClick={() => setNotice(null)}
-            aria-label={bi("Dismiss message", "Tutup pesan")}
+            aria-label={"Dismiss message"}
             className="flex size-6 shrink-0 items-center justify-center rounded-bp text-ink-3 hover:bg-subtle hover:text-ink"
           >
             <X aria-hidden size={13} strokeWidth={1.5} />
@@ -157,10 +154,10 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
         onClick={() => rerunWith(offeredBudget)}
         className="inline-flex h-7 items-center rounded-bp border border-strong bg-signal px-2.5 text-[12px] font-medium text-ink hover:bg-signal-dark hover:text-surface"
       >
-        {bi(`Search again with ${formatIdr(offeredBudget)}`, `Jalankan ulang dengan ${formatIdr(offeredBudget)}`)}
+        {`Search again with ${formatInr(offeredBudget)}`}
       </button>
       <button type="button" onClick={() => setOfferedBudget(null)} className="text-[12px] text-ink-3 hover:text-ink">
-        {bi("Keep this search", "Tetap di hasil ini")}
+        {"Keep this search"}
       </button>
     </div>
   );
@@ -203,7 +200,7 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
           >
             <MessageSquare aria-hidden size={13} strokeWidth={1.85} />
             <span>
-              {bi("Chat", "Chat AI")} ({discussionMessages.length})
+              {"Chat"} ({discussionMessages.length})
             </span>
           </button>
         ) : (
@@ -214,7 +211,7 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
             <span className="flex size-5 items-center justify-center rounded-full bg-signal-soft text-signal-text">
               <Sparkles aria-hidden size={11} strokeWidth={2} />
             </span>
-            {bi("Ask AI", "Tanya AI")}
+            {"Ask AI"}
           </label>
         )}
 
@@ -227,31 +224,25 @@ export function FollowUpBar({ variant = "bar" }: { variant?: "bar" | "panel" }) 
             onChange={(event) => setText(event.target.value)}
             placeholder={
               discussionStatus === "streaming"
-                ? bi("AI is analyzing tools & verifying numbers…", "AI sedang menganalisis & memverifikasi angka…")
+                ? "AI is analyzing tools & verifying numbers…"
                 : runStatus === "running"
                   ? t("advisor.thinking")
                   : ready
                     ? isDesktop
                       ? selected
-                        ? bi(
-                            `Message Citylyst AI about ${selected.area_name}…`,
-                            `Kirim pesan ke Citylyst AI soal ${selected.area_name}…`,
-                          )
+                        ? `Message LaunchGrid AI about ${selected.area_name}…`
                         : t("advisor.placeholder")
-                      : bi("Message Citylyst AI…", "Tanya Citylyst AI…")
+                      : "Message LaunchGrid AI…"
                     : isDesktop
-                      ? bi(
-                          "Run a search first to discuss results with Citylyst AI",
-                          "Jalankan pencarian dulu untuk mulai chat dengan Citylyst AI",
-                        )
-                      : bi("Run a search first, then chat here", "Jalankan pencarian dulu, lalu chat di sini")
+                      ? "Run a search first to discuss results with LaunchGrid AI"
+                      : "Run a search first, then chat here"
             }
             className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[13.5px] text-ink outline-none placeholder:text-ink-3 disabled:cursor-not-allowed"
           />
           <button
             type="submit"
             disabled={!ready || busy || !text.trim()}
-            aria-label={bi("Send message to advisor", "Kirim pertanyaan ke penasihat AI")}
+            aria-label={"Send message to advisor"}
             className={cx(
               "mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200 ease-bp",
               ready && !busy && text.trim()

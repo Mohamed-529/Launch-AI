@@ -7,18 +7,18 @@ import { DATA_MODE, IS_FIXTURE, api } from "@/lib/api/client";
 import { DOC_SECTIONS, overridesForRequest, type SectionMap } from "@/lib/businessDoc";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { BlueprintSnapshot, DocumentRevision, DocumentSectionId } from "@/types/citylyst";
+import type { BlueprintSnapshot, DocumentRevision, DocumentSectionId } from "@/types/launchgrid";
 
-export const SECTION_LABELS: Record<DocumentSectionId, { en: string; id: string }> = {
-  opportunity: { en: "Spatial opportunity", id: "Peluang spasial" },
-  plan: { en: "Business plan", id: "Rencana bisnis" },
-  finance: { en: "Break-even & stress test", id: "Titik impas & uji ketahanan" },
-  competitors: { en: "Competitor analysis", id: "Analisis pesaing" },
-  strategy: { en: "Strategy", id: "Strategi" },
-  advisor: { en: "Advisor notes", id: "Catatan penasihat AI" },
-  field: { en: "Field survey", id: "Survei lapangan" },
-  roadmap: { en: "30-day roadmap", id: "Rencana aksi 30 hari" },
-  sources: { en: "Data sources", id: "Sumber data" },
+export const SECTION_LABELS: Record<DocumentSectionId, { en: string }> = {
+  opportunity: { en: "Spatial opportunity" },
+  plan: { en: "Business plan" },
+  finance: { en: "Break-even & stress test" },
+  competitors: { en: "Competitor analysis" },
+  strategy: { en: "Strategy" },
+  advisor: { en: "Advisor notes" },
+  field: { en: "Field survey" },
+  roadmap: { en: "30-day roadmap" },
+  sources: { en: "Data sources" },
 };
 
 function renderBold(text: string) {
@@ -33,17 +33,17 @@ function renderBold(text: string) {
   );
 }
 
-/** Round to a friendly "N juta" figure for the capital suggestion chip. */
-function roundedMillions(idr: number): number {
-  const m = idr / 1_000_000;
-  const step = m >= 100 ? 10 : 5;
-  return Math.max(step, Math.round(m / step) * step);
+/** Round to a friendly "₹N L" figure for the capital suggestion chip. */
+function roundedLakhs(inr: number): number {
+  const l = inr / 100_000;
+  const step = l >= 20 ? 2 : 1;
+  return Math.max(step, Math.round(l / step) * step);
 }
 
 /**
  * Screen-only side panel of the business-plan document: switch sections on and off by hand, or give the AI
- * a plain instruction ("ubah modal jadi 80 juta", "tambahkan analisis kompetitor", "hapus bagian roadmap",
- * "sesuaikan strategi untuk usaha sampingan"). Figures are recomputed by the backend, never written by the model.
+ * a plain instruction ("set capital to ₹8L", "add competitor analysis", "remove the roadmap section",
+ * "adjust strategy for a side business"). Figures are recomputed by the backend, never written by the model.
  */
 export function DocumentRevisionPanel({
   snapshot,
@@ -62,7 +62,7 @@ export function DocumentRevisionPanel({
   canUndo: boolean;
   fileName: string;
 }) {
-  const { bi, locale } = useI18n();
+  const { locale } = useI18n();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,23 +74,23 @@ export function DocumentRevisionPanel({
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [revisions.length, busy]);
 
-  const capital = snapshot.plan?.capital.total_idr ?? snapshot.item.break_even_defaults.initial_capital_idr;
-  const lowerCapital = roundedMillions(capital * 0.8);
+  const capital = snapshot.plan?.capital.total_inr ?? snapshot.item.break_even_defaults.initial_capital_inr;
+  const lowerCapital = roundedLakhs(capital * 0.8);
   // Suggestions follow the document's state: never offer to remove what is already hidden.
   const hasStrategy = Boolean(snapshot.strategy?.text) && sections.strategy;
   const suggestions = [
-    bi(`Set capital to Rp${lowerCapital}M`, `Ubah modal jadi ${lowerCapital} juta`),
+    `Set capital to ₹${lowerCapital}L`,
     !sections.competitors
-      ? bi("Add a competitor analysis", "Tambahkan analisis kompetitor")
+      ? "Add a competitor analysis"
       : sections.roadmap
-        ? bi("Remove the roadmap section", "Hapus bagian roadmap")
-        : bi("Show the 30-day roadmap again", "Tampilkan lagi rencana aksi 30 hari"),
+        ? "Remove the roadmap section"
+        : "Show the 30-day roadmap again",
     hasStrategy
-      ? bi("Focus the strategy on online marketing", "Fokuskan strategi ke pemasaran online")
-      : bi("Adjust the strategy for a side business", "Sesuaikan strategi untuk usaha sampingan"),
-    snapshot.item.break_even_defaults.assumptions_meta.monthly_rent_idr === "your own premises"
-      ? bi("I want to earn Rp3M a month", "Mau penghasilan 3 juta per bulan")
-      : bi("Rent Rp3M a month", "Sewa 3 juta per bulan"),
+      ? "Focus the strategy on online marketing"
+      : "Adjust the strategy for a side business",
+    snapshot.item.break_even_defaults.assumptions_meta.monthly_rent_inr === "your own premises"
+      ? "I want to earn ₹50k a month"
+      : "Rent ₹35k a month",
   ];
 
   async function revise(instruction: string) {
@@ -104,7 +104,7 @@ export function DocumentRevisionPanel({
         city: snapshot.city,
         h3_index: snapshot.item.h3_index,
         business_id: snapshot.item.business_id,
-        budget_idr: snapshot.budgetIdr ?? store.budgetIdr,
+        budget_inr: snapshot.budgetInr ?? store.budgetInr,
         profile: snapshot.profile ?? store.profile,
         home: snapshot.home ?? undefined,
         overrides: overridesForRequest(snapshot.planOverrides),
@@ -116,7 +116,7 @@ export function DocumentRevisionPanel({
         data_mode: DATA_MODE,
       });
       if (!res) {
-        setError(bi("AI revisions need live city data.", "Revisi AI butuh mode data kota live."));
+        setError("AI revisions need live city data.");
         return;
       }
       const entry: DocumentRevision = {
@@ -137,7 +137,7 @@ export function DocumentRevisionPanel({
       });
       setText("");
     } catch {
-      setError(bi("Could not reach the Citylyst API. Try again.", "Server Citylyst belum terjangkau. Coba lagi."));
+      setError("Could not reach the LaunchGrid API. Try again.");
     } finally {
       setBusy(false);
     }
@@ -161,7 +161,7 @@ export function DocumentRevisionPanel({
 
   return (
     <aside
-      aria-label={bi("Revise the document with AI", "Revisi dokumen dengan AI")}
+      aria-label={"Revise the document with AI"}
       className="border border-strong bg-surface shadow-float print:hidden xl:sticky xl:top-[64px] xl:max-h-[calc(100dvh-80px)] xl:overflow-hidden"
     >
       <button
@@ -174,9 +174,9 @@ export function DocumentRevisionPanel({
           <Sparkles aria-hidden size={13} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold text-ink">{bi("Revise with AI", "Revisi dengan AI")}</span>
+          <span className="block text-[13px] font-semibold text-ink">{"Revise with AI"}</span>
           <span className="block truncate text-[11px] text-ink-3">
-            {bi("Change figures, sections or strategy, then export", "Ubah angka, bagian, atau strategi, lalu ekspor")}
+            {"Change figures, sections or strategy, then export"}
           </span>
         </span>
         <ChevronDown
@@ -190,10 +190,7 @@ export function DocumentRevisionPanel({
         <div ref={logRef} className="scroll-thin min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 py-3">
           {revisions.length === 0 && (
             <p className="rounded-lg border border-dashed border-hairline bg-canvas px-3 py-2 text-[12px] leading-relaxed text-ink-2">
-              {bi(
-                "Tell the AI what to change in plain words. Figures are recomputed with the same arithmetic as the chat, so the document stays consistent with the discussion.",
-                "Tulis perubahan yang diinginkan dengan bahasa biasa. Angka dihitung ulang dengan rumus yang sama seperti di chat, jadi dokumen tetap konsisten dengan diskusi.",
-              )}
+              {"Tell the AI what to change in plain words. Figures are recomputed with the same arithmetic as the chat, so the document stays consistent with the discussion."}
             </p>
           )}
           {revisions.map((rev) => (
@@ -214,7 +211,7 @@ export function DocumentRevisionPanel({
           {busy && (
             <p className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-3">
               <Loader2 aria-hidden size={12} className="animate-spin" />
-              {bi("Recomputing the plan…", "Menghitung ulang rencana…")}
+              {"Recomputing the plan…"}
             </p>
           )}
           {error && (
@@ -246,14 +243,14 @@ export function DocumentRevisionPanel({
               rows={2}
               maxLength={1000}
               disabled={busy || IS_FIXTURE}
-              placeholder={bi("e.g. set capital to Rp80M and add a competitor analysis", "mis. ubah modal jadi 80 juta dan tambahkan analisis kompetitor")}
-              aria-label={bi("Revision instruction", "Instruksi revisi")}
+              placeholder={"e.g. set capital to ₹8L and add a competitor analysis"}
+              aria-label={"Revision instruction"}
               className="min-h-[44px] flex-1 resize-none rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 text-[12.5px] text-ink placeholder:text-ink-3 focus:border-strong focus:outline-none disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={busy || !text.trim() || IS_FIXTURE}
-              aria-label={bi("Send revision", "Kirim revisi")}
+              aria-label={"Send revision"}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-strong bg-signal text-ink transition-colors hover:bg-signal-dark hover:text-surface disabled:opacity-50"
             >
               {busy ? <Loader2 aria-hidden size={14} className="animate-spin" /> : <Send aria-hidden size={14} />}
@@ -261,14 +258,14 @@ export function DocumentRevisionPanel({
           </form>
           {IS_FIXTURE && (
             <p className="mt-1.5 text-[11px] text-warn-text">
-              {bi("AI revisions need live city data.", "Revisi AI butuh mode data kota live.")}
+              {"AI revisions need live city data."}
             </p>
           )}
         </div>
 
         <div className="border-t border-hairline px-3.5 py-2.5">
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <p className="mono-label text-[9.5px] text-ink-3">{bi("Sections in the PDF", "Bagian dalam PDF")}</p>
+            <p className="mono-label text-[9.5px] text-ink-3">{"Sections in the PDF"}</p>
             <button
               type="button"
               onClick={onUndo}
@@ -276,7 +273,7 @@ export function DocumentRevisionPanel({
               className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-ink-3 transition-colors hover:bg-subtle hover:text-ink disabled:opacity-40"
             >
               <RotateCcw aria-hidden size={11} />
-              {bi("Undo", "Batalkan")}
+              {"Undo"}
             </button>
           </div>
           <ul className="grid grid-cols-2 gap-x-2 gap-y-1">
@@ -293,8 +290,8 @@ export function DocumentRevisionPanel({
                       available
                         ? undefined
                         : id === "strategy"
-                          ? bi("Ask the AI for a strategy first", "Minta AI menyusun strategi dulu")
-                          : bi("No content for this section yet", "Belum ada isi untuk bagian ini")
+                          ? "Ask the AI for a strategy first"
+                          : "No content for this section yet"
                     }
                   >
                     <input
@@ -311,7 +308,7 @@ export function DocumentRevisionPanel({
             })}
           </ul>
           <p className="mt-2 truncate font-mono text-[10.5px] text-ink-3" title={`${fileName}.pdf`}>
-            {bi("File:", "Nama file:")} {fileName}.pdf
+            {"File:"} {fileName}.pdf
           </p>
         </div>
       </div>

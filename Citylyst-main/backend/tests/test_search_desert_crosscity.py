@@ -11,7 +11,7 @@ from app.main import app
 from app.store import get_regions
 
 pytestmark = pytest.mark.skipif(
-    "surabaya" not in get_regions(), reason="run `citylyst-pipeline run --region surabaya --steps all` first"
+    "chennai" not in get_regions(), reason="run `launchgrid-pipeline run --region chennai --steps all` first"
 )
 
 PROFILE = {"skills": [], "time": "full_time", "risk": "medium"}
@@ -42,32 +42,32 @@ def _stream(client: TestClient, path: str, body: dict) -> list[tuple[str, dict]]
 
 
 def test_smart_location_search_finds_districts_and_landmarks(client):
-    featured = client.get("/cities/surabaya/search").json()
+    featured = client.get("/cities/chennai/search").json()
     assert len(featured) > 0
     assert all("position" in p and "name" in p for p in featured)
 
-    rungkut = client.get("/cities/surabaya/search", params={"q": "Rungkut"}).json()
-    assert any("rungkut" in p["name"].lower() for p in rungkut)
+    anna_nagar = client.get("/cities/chennai/search", params={"q": "Anna Nagar"}).json()
+    assert any("anna_nagar" in p["name"].lower() for p in anna_nagar)
 
-    campus = client.get("/cities/surabaya/search", params={"q": "Airlangga"}).json()
+    campus = client.get("/cities/chennai/search", params={"q": "Anna University"}).json()
     assert len(campus) > 0
 
 
 def test_search_tolerates_a_typo(client):
-    hits = client.get("/cities/surabaya/search", params={"q": "wonokrmo"}).json()
-    assert hits and hits[0]["name"].lower() == "wonokromo"
+    hits = client.get("/cities/chennai/search", params={"q": "wonokrmo"}).json()
+    assert hits and hits[0]["name"].lower() == "velachery"
 
 
 def test_search_ranks_places_in_the_city_above_namesakes_across_the_border(client):
-    # Wonocolo is a kecamatan of Surabaya and a desa in Taman, Sidoarjo; anchors of the second are in the
+    # Guindy is a zone of Chennai and a ward in Taman, Thiruvallur; anchors of the second are in the
     # data because they count toward catchments of border cells.
-    hits = client.get("/cities/surabaya/search", params={"q": "wonocolo", "limit": 20}).json()
-    assert hits[0]["kind"] == "kecamatan" and hits[0]["name"] == "Wonocolo"
+    hits = client.get("/cities/chennai/search", params={"q": "guindy", "limit": 20}).json()
+    assert hits[0]["kind"] == "zone" and hits[0]["name"] == "Guindy"
     outside = [i for i, p in enumerate(hits) if "outside" in p["subtitle"]]
     inside = [i for i, p in enumerate(hits) if "outside" not in p["subtitle"]]
-    assert outside, "the Sidoarjo namesakes stay findable, marked as outside the city"
+    assert outside, "the Thiruvallur namesakes stay findable, marked as outside the city"
     assert max(inside) < min(outside)
-    default = client.get("/cities/surabaya/search", params={"q": "wonocolo"}).json()
+    default = client.get("/cities/chennai/search", params={"q": "guindy"}).json()
     assert not any("outside" in p["subtitle"] for p in default)
 
 
@@ -77,8 +77,8 @@ def test_service_desert_mode_returns_zero_supply_populated_areas(client):
         "/agent/run",
         {
             "mode": "service_desert",
-            "city": "surabaya",
-            "budget_idr": 50_000_000,
+            "city": "chennai",
+            "budget_inr": 50_000_000,
             "profile": PROFILE,
         },
     )
@@ -99,9 +99,9 @@ def test_service_desert_mode_single_business_filter(client):
         "/agent/run",
         {
             "mode": "service_desert",
-            "city": "surabaya",
+            "city": "chennai",
             "business_id": "pharmacy",
-            "budget_idr": 100_000_000,
+            "budget_inr": 100_000_000,
             "profile": PROFILE,
         },
     )
@@ -113,22 +113,22 @@ def test_service_desert_mode_single_business_filter(client):
 
 def test_compare_cities_endpoint_and_advisor_tool(client):
     regions = get_regions()
-    res = client.post("/compare-cities", json={"budget_idr": 50_000_000, "profile": PROFILE})
+    res = client.post("/compare-cities", json={"budget_inr": 50_000_000, "profile": PROFILE})
     assert res.status_code == 200
     data = res.json()
     assert len(data["cities"]) == len(regions)
-    assert any(c["city_id"] == "surabaya" and c["top_lead"] is not None for c in data["cities"])
+    assert any(c["city_id"] == "chennai" and c["top_lead"] is not None for c in data["cities"])
 
     if len(regions) >= 2:
-        other = next(cid for cid in regions if cid != "surabaya")
+        other = next(cid for cid in regions if cid != "chennai")
         events = _stream(
             client,
             "/agent/discuss",
             {
-                "city": "surabaya",
-                "message": f"Bandingkan Surabaya vs {other} untuk modal Rp50 juta",
+                "city": "chennai",
+                "message": f"Compare Chennai vs {other} for capital ₹50 lakh",
                 "mode": "recommend",
-                "budget_idr": 50_000_000,
+                "budget_inr": 50_000_000,
                 "profile": PROFILE,
                 "recommendations": [],
             },

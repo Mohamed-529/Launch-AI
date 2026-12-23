@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 from app import engine, plan
 from app.agent import intent, verifier
-from app.engine import fmt_idr, fmt_signed, required_customers_per_day
+from app.engine import fmt_inr, fmt_signed, required_customers_per_day
 from app.schemas import BreakEvenOverrides, FieldFindings, LngLat, UserProfile
 from app.store import RegionData, get_regions
 
@@ -59,9 +59,9 @@ def city_profile(region: RegionData) -> Step:
 def permit(item: dict) -> Step:
     return Step(
         "check_permit",
-        f"check_permit(KBLI {item['permit']['kbli_code']})",
+        f"check_permit(NIC 2008 {item['permit']['nic_code']})",
         lambda: {
-            "summary": f"{item['permit']['license_summary'].split(' — ')[0]} · RDTR zoning not available",
+            "summary": f"{item['permit']['license_summary'].split(' — ')[0]} · Master Plan zoning zoning not available",
             "raw_output": dict(item["permit"]),
         },
     )
@@ -145,7 +145,7 @@ def break_even(item: dict) -> Step:
     return Step(
         "required_customers",
         f"required_customers({item['business_id']}, {short(item['h3_index'])}, "
-        f"{fmt_idr(d['initial_capital_idr']).replace('IDR ', '')})",
+        f"{fmt_inr(d['initial_capital_inr']).replace('INR ', '')})",
         compute,
     )
 
@@ -271,10 +271,10 @@ def saturated(region: RegionData, avoid: list[dict], within_km: float | None) ->
 
 
 def compare(
-    region: RegionData, business_id: str, cell_a: str, cell_b: str, budget_idr: float, profile, home=None
+    region: RegionData, business_id: str, cell_a: str, cell_b: str, budget_inr: float, profile, home=None
 ) -> Step:
     def compute() -> dict:
-        out = engine.compare(region, business_id, cell_a, cell_b, budget_idr, profile, home=home)
+        out = engine.compare(region, business_id, cell_a, cell_b, budget_inr, profile, home=home)
         a, b = out["a"], out["b"]
         better = a if a["gap"] >= b["gap"] else b
         return {
@@ -334,7 +334,7 @@ def follow_up_schemas(region: RegionData) -> list[dict]:
         ),
         fn(
             "check_permit",
-            "Licensing (KBLI, OSS risk level, special requirements) for a business type.",
+            "Licensing (NIC 2008, Udyam risk level, special requirements) for a business type.",
             {"business_id": business},
         ),
         fn(
@@ -354,7 +354,7 @@ def follow_up(
     region: RegionData,
     name: str,
     args: dict,
-    budget_idr: float,
+    budget_inr: float,
     profile: UserProfile,
     home=None,
     adjust: Callable[[dict], dict] | None = None,
@@ -378,7 +378,7 @@ def follow_up(
         return value
 
     def item(bid: str, c: str) -> dict:
-        built = engine.build_item(region, bid, c, budget_idr, profile, home=home)
+        built = engine.build_item(region, bid, c, budget_inr, profile, home=home)
         if built is None:
             raise ToolError(f"{bid} is not scored at {c}.")
         return adjust(built) if adjust else built
@@ -404,7 +404,7 @@ def follow_up(
         if a == b:
             raise ToolError("h3_a and h3_b are the same cell.")
         item(bid, a), item(bid, b)
-        return compare(region, bid, a, b, budget_idr, profile, home)
+        return compare(region, bid, a, b, budget_inr, profile, home)
     raise ToolError(f"Unknown tool {name!r}.")
 
 
@@ -413,14 +413,14 @@ def inspect_area_by_name(
     region: RegionData,
     area_name: str,
     business_id: str | None,
-    budget_idr: float,
+    budget_inr: float,
     profile: UserProfile,
     home=None,
     max_distance_km: float | None = None,
 ) -> Step:
     def compute() -> dict:
         out = engine.inspect_area_by_name(
-            region, area_name, business_id, budget_idr, profile, home=home, max_distance_km=max_distance_km
+            region, area_name, business_id, budget_inr, profile, home=home, max_distance_km=max_distance_km
         )
         if not out.get("found"):
             return {
@@ -447,9 +447,9 @@ def inspect_area_by_name(
     return Step("inspect_area_by_name", f"inspect_area_by_name({area_name}{scope})", compute)
 
 
-def alternatives_at_cell(region: RegionData, cell_id: str, budget_idr: float, profile: UserProfile, home=None) -> Step:
+def alternatives_at_cell(region: RegionData, cell_id: str, budget_inr: float, profile: UserProfile, home=None) -> Step:
     def compute() -> dict:
-        out = engine.alternatives_at_cell(region, cell_id, budget_idr, profile, home=home)
+        out = engine.alternatives_at_cell(region, cell_id, budget_inr, profile, home=home)
         if out is None or not out["alternatives"]:
             return {"summary": f"No alternatives scored at {short(cell_id)}", "raw_output": {"h3_index": cell_id}}
         top = out["alternatives"][0]
@@ -474,16 +474,16 @@ def simulate_what_if(
     region: RegionData,
     business_id: str,
     cell_id: str,
-    budget_idr: float,
+    budget_inr: float,
     profile: UserProfile,
     home=None,
     extra_competitors: int = 0,
     closed_competitors: int = 0,
-    monthly_rent_idr: float | None = None,
-    avg_ticket_idr: float | None = None,
+    monthly_rent_inr: float | None = None,
+    avg_ticket_inr: float | None = None,
     gross_margin_pct: float | None = None,
     payback_months: float | None = None,
-    owner_income_idr: float | None = None,
+    owner_income_inr: float | None = None,
     zoning_check: str = "unchecked",
     language: str = "en",
 ) -> Step:
@@ -492,21 +492,21 @@ def simulate_what_if(
         findings = FieldFindings(
             extra_unmapped_competitors=max(0, min(50, int(extra_competitors))),
             closed_competitor_ids=closed_ids,
-            actual_monthly_rent_idr=monthly_rent_idr,
+            actual_monthly_rent_inr=monthly_rent_inr,
             zoning_check=zoning_check if zoning_check in ("unchecked", "allowed", "restricted") else "unchecked",
         )
         overrides = BreakEvenOverrides(
-            monthly_rent_idr=monthly_rent_idr,
-            avg_ticket_idr=avg_ticket_idr,
+            monthly_rent_inr=monthly_rent_inr,
+            avg_ticket_inr=avg_ticket_inr,
             gross_margin_pct=gross_margin_pct,
             payback_months=payback_months,
-            owner_income_idr=owner_income_idr,
+            owner_income_inr=owner_income_inr,
         )
         out = engine.calibrate_spot(
             region,
             business_id,
             cell_id,
-            budget_idr,
+            budget_inr,
             profile,
             findings,
             overrides=overrides,
@@ -526,20 +526,20 @@ def simulate_what_if(
     parts = [business_id, short(cell_id)]
     if extra_competitors:
         parts.append(f"+{extra_competitors} rivals")
-    if monthly_rent_idr is not None:
-        parts.append(f"rent={fmt_idr(monthly_rent_idr).replace('IDR ', '')}")
+    if monthly_rent_inr is not None:
+        parts.append(f"rent={fmt_inr(monthly_rent_inr).replace('INR ', '')}")
     return Step("simulate_what_if", f"simulate_what_if({', '.join(parts)})", compute)
 
 
 def compare_cities(
     business_id: str | None,
-    budget_idr: float,
+    budget_inr: float,
     profile: UserProfile,
     city_ids: list[str] | None = None,
 ) -> Step:
     def compute() -> dict:
         regions = get_regions()
-        out = engine.compare_cities(regions, business_id, budget_idr, profile, city_ids=city_ids)
+        out = engine.compare_cities(regions, business_id, budget_inr, profile, city_ids=city_ids)
         rows = out["cities"]
         summary_parts = [
             (
@@ -555,14 +555,14 @@ def compare_cities(
             "raw_output": out,
         }
 
-    scope = business_id or fmt_idr(budget_idr).replace("IDR ", "")
+    scope = business_id or fmt_inr(budget_inr).replace("INR ", "")
     return Step("compare_cities", f"compare_cities({scope})", compute)
 
 
 PLAN_OVERRIDE_KEYS = engine.OVERRIDE_KEYS
 _TIMES = (
-    (re.compile(r"\b(?:dua kali|2x|doubled?|twice)\b"), 2.0),
-    (re.compile(r"\b(?:setengah|separuh|half)\b"), 0.5),
+    (re.compile(r"\b(?:2x|doubled?|twice)\b"), 2.0),
+    (re.compile(r"\b(?:half|halved)\b"), 0.5),
 )
 
 
@@ -612,18 +612,18 @@ def stated_overrides(args: dict, said: list[str], base: dict, sliders: dict) -> 
 
 
 def business_plan(
-    region: RegionData, item: dict, budget_idr: float, profile: UserProfile, overrides: dict | None = None
+    region: RegionData, item: dict, budget_inr: float, profile: UserProfile, overrides: dict | None = None
 ) -> Step:
     """Start-up budget, monthly costs, break-even, three customer scenarios with profit and payback, and the
     market around the spot. Arithmetic on the spot's own inputs; the scenarios are not forecasts."""
 
     def compute() -> dict:
         nearest = engine.nearest_competitors(region, item["business_id"], item["h3_index"], item["catchment_radius_m"])
-        out = plan.business_plan(region, item, budget_idr, profile, overrides, nearest)
+        out = plan.business_plan(region, item, budget_inr, profile, overrides, nearest)
         be = out["break_even"]
         return {
             "summary": (
-                f"capital {fmt_idr(out['capital']['total_idr'])} · costs {fmt_idr(out['monthly_costs']['total_idr'])}"
+                f"capital {fmt_inr(out['capital']['total_inr'])} · costs {fmt_inr(out['monthly_costs']['total_inr'])}"
                 f"/month · break-even {be['operating_customers_per_day']}/day · payback in "
                 f"{be['payback_months_target']} months needs {be['payback_customers_per_day']}/day"
             ),
@@ -642,9 +642,9 @@ def budget_scenarios(
     within = engine.near_any([home], max_km) if home else None
 
     def compute() -> dict:
-        rows = [{"budget_idr": b, "ideas": plan.ideas_for_budget(region, b, profile, within=within)} for b in picked]
+        rows = [{"budget_inr": b, "ideas": plan.ideas_for_budget(region, b, profile, within=within)} for b in picked]
         parts = [
-            f"{fmt_idr(r['budget_idr'])}: "
+            f"{fmt_inr(r['budget_inr'])}: "
             + (", ".join(f"{i['business_name']} @ {i['area_name']}" for i in r["ideas"][:2]) or "nothing affordable")
             for r in rows
         ]
@@ -655,20 +655,20 @@ def budget_scenarios(
             "map_action": {"type": "highlight_cells", "h3_cells": cells} if cells else None,
         }
 
-    label = ", ".join(fmt_idr(b).replace("IDR ", "") for b in picked)
+    label = ", ".join(fmt_inr(b).replace("INR ", "") for b in picked)
     return Step("budget_scenarios", f"budget_scenarios({label})", compute)
 
 
-def top_spots(region: RegionData, business_id: str, budget_idr: float, profile: UserProfile, limit: int = 5) -> Step:
+def top_spots(region: RegionData, business_id: str, budget_inr: float, profile: UserProfile, limit: int = 5) -> Step:
     """The best spots in the city for one business by the opportunity index, at least 1.2 km apart."""
     bt = region.business_types[business_id]
 
     def where(spot: dict) -> str:
-        kec = spot.get("kecamatan")
-        return f"{spot['area_name']} (Kec. {kec})" if kec else spot["area_name"]
+        zone = spot.get("zone")
+        return f"{spot['area_name']} ({zone})" if zone else spot["area_name"]
 
     def compute() -> dict:
-        spots = plan.top_spots(region, business_id, budget_idr, profile, limit=limit)
+        spots = plan.top_spots(region, business_id, budget_inr, profile, limit=limit)
         return {
             "summary": (
                 " · ".join(
@@ -706,7 +706,7 @@ def discuss_tool_schemas(region: RegionData) -> list[dict]:
             "type": "function",
             "function": {
                 "name": "inspect_area_by_name",
-                "description": "Look up a named neighborhood/kecamatan/kelurahan (e.g. Rungkut, Gubeng, Lowokwaru) "
+                "description": "Look up a named neighborhood/zone/ward (e.g. Anna Nagar, T. Nagar, Indiranagar) "
                 "to check its scores and explain why it did or did not appear in the recommendations.",
                 "parameters": {
                     "type": "object",
@@ -750,11 +750,11 @@ def discuss_tool_schemas(region: RegionData) -> list[dict]:
                         "h3_index": _CELL,
                         "extra_competitors": {"type": "integer", "minimum": 0, "maximum": 50},
                         "closed_competitors": {"type": "integer", "minimum": 0, "maximum": 50},
-                        "monthly_rent_idr": {"type": "number", "minimum": 0},
-                        "avg_ticket_idr": {"type": "number", "minimum": 1000},
+                        "monthly_rent_inr": {"type": "number", "minimum": 0},
+                        "avg_ticket_inr": {"type": "number", "minimum": 1000},
                         "gross_margin_pct": {"type": "number", "minimum": 1, "maximum": 100},
                         "payback_months": {"type": "number", "minimum": 1, "maximum": 120},
-                        "owner_income_idr": {"type": "number", "minimum": 0},
+                        "owner_income_inr": {"type": "number", "minimum": 0},
                         "zoning_check": {"type": "string", "enum": ["unchecked", "allowed", "restricted"]},
                     },
                     "required": ["business_id", "h3_index"],
@@ -768,7 +768,7 @@ def discuss_tool_schemas(region: RegionData) -> list[dict]:
                 "name": "compare_cities",
                 "description": (
                     "Compare top opportunities, open cell counts, and service deserts across built cities "
-                    "(e.g. Surabaya, Malang, Lumajang) for the user's budget and optional business type."
+                    "(e.g. Chennai, Bengaluru, Hyderabad) for the user's budget and optional business type."
                 ),
                 "parameters": {
                     "type": "object",
@@ -801,14 +801,14 @@ def discuss_tool_schemas(region: RegionData) -> list[dict]:
                     "properties": {
                         "business_id": business_req,
                         "h3_index": _CELL,
-                        "initial_capital_idr": {"type": "number", "minimum": 1000000},
-                        "monthly_rent_idr": {"type": "number", "minimum": 0},
-                        "staff_monthly_idr": {"type": "number", "minimum": 0, "description": "Total monthly wages of hired staff (for example a pharmacist)."},
-                        "other_monthly_costs_idr": {"type": "number", "minimum": 0, "description": "Utilities and supplies, wages not included."},
-                        "avg_ticket_idr": {"type": "number", "minimum": 1000},
+                        "initial_capital_inr": {"type": "number", "minimum": 1000000},
+                        "monthly_rent_inr": {"type": "number", "minimum": 0},
+                        "staff_monthly_inr": {"type": "number", "minimum": 0, "description": "Total monthly wages of hired staff (for example a pharmacist)."},
+                        "other_monthly_costs_inr": {"type": "number", "minimum": 0, "description": "Utilities and supplies, wages not included."},
+                        "avg_ticket_inr": {"type": "number", "minimum": 1000},
                         "gross_margin_pct": {"type": "number", "minimum": 1, "maximum": 100},
                         "payback_months": {"type": "number", "minimum": 6, "maximum": 60},
-                        "owner_income_idr": {"type": "number", "minimum": 0},
+                        "owner_income_inr": {"type": "number", "minimum": 0},
                     },
                     "required": ["business_id", "h3_index"],
                     "additionalProperties": False,
@@ -826,14 +826,14 @@ def discuss_tool_schemas(region: RegionData) -> list[dict]:
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "budgets_idr": {
+                        "budgets_inr": {
                             "type": "array",
                             "items": {"type": "number", "minimum": 1000000},
                             "minItems": 1,
                             "maxItems": 4,
                         }
                     },
-                    "required": ["budgets_idr"],
+                    "required": ["budgets_inr"],
                     "additionalProperties": False,
                 },
             },
@@ -843,7 +843,7 @@ def discuss_tool_schemas(region: RegionData) -> list[dict]:
             "function": {
                 "name": "top_spots",
                 "description": (
-                    "The best specific locations (kelurahan and kecamatan) in this city for one business type, "
+                    "The best specific locations (ward and zone) in this city for one business type, "
                     "ranked by the opportunity index and at least 1.2 km apart."
                 ),
                 "parameters": {
@@ -865,7 +865,7 @@ def discuss_tool(
     region: RegionData,
     name: str,
     args: dict,
-    budget_idr: float,
+    budget_inr: float,
     profile: UserProfile,
     home=None,
     max_distance_km: float | None = None,
@@ -881,13 +881,13 @@ def discuss_tool(
         bid = args.get("business_id")
         if bid is not None and bid not in region.business_types:
             raise ToolError(f"business_id={bid!r} is unknown.")
-        return inspect_area_by_name(region, area, bid, budget_idr, profile, home=home, max_distance_km=max_distance_km)
+        return inspect_area_by_name(region, area, bid, budget_inr, profile, home=home, max_distance_km=max_distance_km)
     if name == "alternatives_at_cell":
         frame_any = next(iter(region.scores.values()))
         c = args.get("h3_index")
         if not isinstance(c, str) or c not in frame_any.index:
             raise ToolError(f"h3_index={c!r} is not a scored cell in {region.city['name']}.")
-        return alternatives_at_cell(region, c, budget_idr, profile, home=home)
+        return alternatives_at_cell(region, c, budget_inr, profile, home=home)
     if name == "simulate_what_if":
         frame_any = next(iter(region.scores.values()))
         bid = args.get("business_id")
@@ -900,16 +900,16 @@ def discuss_tool(
             region,
             bid,
             c,
-            budget_idr,
+            budget_inr,
             profile,
             home=home,
             extra_competitors=int(args.get("extra_competitors") or 0),
             closed_competitors=int(args.get("closed_competitors") or 0),
-            monthly_rent_idr=args.get("monthly_rent_idr"),
-            avg_ticket_idr=args.get("avg_ticket_idr"),
+            monthly_rent_inr=args.get("monthly_rent_inr"),
+            avg_ticket_inr=args.get("avg_ticket_inr"),
             gross_margin_pct=args.get("gross_margin_pct"),
             payback_months=args.get("payback_months"),
-            owner_income_idr=args.get("owner_income_idr"),
+            owner_income_inr=args.get("owner_income_inr"),
             zoning_check=str(args.get("zoning_check") or "unchecked"),
             language=language,
         )
@@ -920,7 +920,7 @@ def discuss_tool(
         city_ids = args.get("cities")
         if city_ids is not None and not isinstance(city_ids, list):
             raise ToolError("cities must be an array of city ids.")
-        return compare_cities(bid, budget_idr, profile, city_ids=city_ids)
+        return compare_cities(bid, budget_inr, profile, city_ids=city_ids)
     if name == "business_plan":
         frame_any = next(iter(region.scores.values()))
         bid = args.get("business_id")
@@ -929,22 +929,22 @@ def discuss_tool(
             raise ToolError(f"business_id={bid!r} is unknown.")
         if not isinstance(c, str) or c not in frame_any.index:
             raise ToolError(f"h3_index={c!r} is not a scored cell in {region.city['name']}.")
-        item = engine.build_item(region, bid, c, budget_idr, profile, home=home)
+        item = engine.build_item(region, bid, c, budget_inr, profile, home=home)
         if item is None:
             raise ToolError(f"{bid} is not scored at {c}.")
         if adjust:
             item = adjust(item)
         overrides = {k: args[k] for k in PLAN_OVERRIDE_KEYS if isinstance(args.get(k), (int, float))}
-        return business_plan(region, item, budget_idr, profile, overrides or None)
+        return business_plan(region, item, budget_inr, profile, overrides or None)
     if name == "budget_scenarios":
-        budgets = args.get("budgets_idr")
+        budgets = args.get("budgets_inr")
         if not isinstance(budgets, list) or not budgets or not all(isinstance(b, (int, float)) for b in budgets):
-            raise ToolError("budgets_idr must be a non-empty array of rupiah amounts.")
+            raise ToolError("budgets_inr must be a non-empty array of rupees amounts.")
         return budget_scenarios(region, [float(b) for b in budgets], profile, home, max_distance_km or 3)
     if name == "top_spots":
         bid = args.get("business_id")
         if bid not in region.business_types:
             raise ToolError(f"business_id={bid!r} is unknown.")
         limit = args.get("limit") or 5
-        return top_spots(region, bid, budget_idr, profile, limit=max(3, min(8, int(limit))))
-    return follow_up(region, name, args, budget_idr, profile, home=home, adjust=adjust)
+        return top_spots(region, bid, budget_inr, profile, limit=max(3, min(8, int(limit))))
+    return follow_up(region, name, args, budget_inr, profile, home=home, adjust=adjust)

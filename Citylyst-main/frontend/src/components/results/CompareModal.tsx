@@ -11,7 +11,7 @@ import type { SpotFigures } from "@/lib/spotFigures";
 import { useSpotFigures } from "@/lib/useSpotFigures";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { Locale, RankingBasis, RecommendationItem } from "@/types/citylyst";
+import type { Locale, RankingBasis, RecommendationItem } from "@/types/launchgrid";
 
 const RISK_ORDER = { low: 0, medium_low: 1, medium_high: 2, high: 3 } as const;
 
@@ -28,22 +28,21 @@ function pick(a: number, b: number, higherIsBetter: boolean): 0 | 1 | null {
   return a > b === higherIsBetter ? 0 : 1;
 }
 
-function benchmarkInfo(basis: RankingBasis, locale: Locale): { label: string; value: (item: RecommendationItem) => number } {
-  const isId = locale === "id";
+function benchmarkInfo(basis: RankingBasis): { label: string; value: (item: RecommendationItem) => number } {
   if (basis === "conservative") {
     return {
-      label: isId ? "patokan aman area mirip" : "lower quarter of similar areas",
+      label: "lower quarter of similar areas",
       value: (item) => item.scores.peer_spread?.q25 ?? 0,
     };
   }
   if (basis === "median") {
     return {
-      label: isId ? "nilai tengah area mirip" : "median of similar areas",
+      label: "median of similar areas",
       value: (item) => item.scores.peer_spread?.median ?? 0,
     };
   }
   return {
-    label: isId ? "rata-rata area mirip" : "average of similar areas",
+    label: "average of similar areas",
     value: (item) => item.scores.expected_count,
   };
 }
@@ -57,69 +56,66 @@ function buildRows(
   fb: SpotFigures,
   locale: Locale,
 ): Row[] {
-  const isId = locale === "id";
   const [basisA, basisB] = [fa.basis, fb.basis];
   const sameBasis = basisA === basisB;
-  const benchA = benchmarkInfo(basisA, locale);
-  const benchB = benchmarkInfo(basisB, locale);
+  const benchA = benchmarkInfo(basisA);
+  const benchB = benchmarkInfo(basisB);
   const [popA, popB] = [fa.inputs.catchment_population, fb.inputs.catchment_population];
   const share = (pop: number, pct: number) => (pop > 0 ? formatPct(pct, 2) : "—");
 
   return [
     {
-      label: isId ? "Permintaan lokal" : "Local demand",
-      hint: isId ? "Skor 0–100 dibanding seluruh kota" : "0–100 compared across the city",
+      label: "Local demand",
+      hint: "0–100 compared across the city",
       values: [`${fa.demand}/100`, `${fb.demand}/100`],
       better: pick(fa.demand, fb.demand, true),
     },
     {
-      label: isId ? "Indeks peluang" : "Opportunity index",
-      hint: isId ? "gabungan semua faktor" : "every factor combined",
+      label: "Opportunity index",
+      hint: "every factor combined",
       values: [fa.index === null ? "—" : `${fa.index}`, fb.index === null ? "—" : `${fb.index}`],
       better: fa.index !== null && fb.index !== null ? pick(fa.index, fb.index, true) : null,
     },
     {
-      label: isId ? "Kepadatan pesaing" : "How crowded",
-      hint: isId ? "dibanding area mirip" : "next to similar areas",
+      label: "How crowded",
+      hint: "next to similar areas",
       values: [roomLabel(fa.room, locale, true), roomLabel(fb.room, locale, true)],
       better: pick(ROOM_ORDER[fa.room], ROOM_ORDER[fb.room], true),
     },
     {
       label: sameBasis
         ? benchA.label.replace(/^./, (c) => c.toUpperCase())
-        : isId
-          ? "Rata-rata area mirip"
-          : "Similar areas",
+        : "Similar areas",
       values: [formatTypical(benchA.value(a)), formatTypical(benchB.value(b))],
       better: null,
     },
     {
-      label: isId ? "Sudah buka di sekitar" : "Already open nearby",
+      label: "Already open nearby",
       values: [formatInt(fa.existing), formatInt(fb.existing)],
       better: null,
     },
     {
-      label: isId ? "Warga sekitar" : "Nearby residents",
+      label: "Nearby residents",
       values: [
-        popA > 0 ? formatInt(popA) : isId ? "tidak tercatat" : "none mapped",
-        popB > 0 ? formatInt(popB) : isId ? "tidak tercatat" : "none mapped",
+        popA > 0 ? formatInt(popA) : "none mapped",
+        popB > 0 ? formatInt(popB) : "none mapped",
       ],
       better: null,
     },
     {
-      label: isId ? "Target pelanggan / hari" : "Customers / day needed",
-      hint: isId ? "dengan angka biayamu saat ini" : "with your current cost figures",
+      label: "Customers / day needed",
+      hint: "with your current cost figures",
       values: [formatInt(fa.perDay), formatInt(fb.perDay)],
       better: pick(fa.perDay, fb.perDay, false),
     },
     {
-      label: isId ? "Porsi warga sekitar" : "Share of nearby residents",
+      label: "Share of nearby residents",
       values: [share(popA, fa.sharePct), share(popB, fb.sharePct)],
       better: popA > 0 && popB > 0 ? pick(fa.sharePct, fb.sharePct, false) : null,
     },
     {
-      label: isId ? "Tingkat perizinan" : "Permit difficulty",
-      hint: "OSS-RBA Indonesia",
+      label: "Permit difficulty",
+      hint: "Udyam / NIC 2008",
       values: [localizePermitRisk(a.permit.risk_level, locale), localizePermitRisk(b.permit.risk_level, locale)],
       better: pick(RISK_ORDER[a.permit.risk_level], RISK_ORDER[b.permit.risk_level], false),
     },
@@ -132,7 +128,7 @@ export function CompareModal() {
   const closeCompare = useWorkspaceStore((s) => s.closeCompare);
   const selectRecommendation = useWorkspaceStore((s) => s.selectRecommendation);
   const runBasis = useWorkspaceStore((s) => s.result?.ranking?.basis);
-  const { locale, bi, bizName } = useI18n();
+  const { locale, bizName } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -160,13 +156,13 @@ export function CompareModal() {
         <div className="max-h-[min(86dvh,760px)] overflow-y-auto">
           <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-hairline bg-surface px-4 py-3">
             <h2 id="compare-title" className="text-[16px] font-semibold tracking-tight">
-              {bi("Compare two locations", "Bandingkan dua lokasi")}
+              {"Compare two locations"}
             </h2>
             {IS_FIXTURE && <FixtureBadge locale={locale} />}
             <button
               type="button"
               onClick={closeCompare}
-              aria-label={bi("Close comparison", "Tutup perbandingan")}
+              aria-label={"Close comparison"}
               className="-mr-1.5 ml-auto flex size-8 items-center justify-center rounded-bp text-ink-2 hover:bg-subtle hover:text-ink"
             >
               <X aria-hidden size={16} strokeWidth={1.5} />
@@ -176,12 +172,12 @@ export function CompareModal() {
           <div className="px-4 pb-4 pt-3">
             <table className="w-full table-fixed border-collapse">
               <caption className="sr-only">
-                {bi("Side-by-side comparison of two locations", "Perbandingan berdampingan dua lokasi")}
+                {"Side-by-side comparison of two locations"}
               </caption>
               <thead>
                 <tr>
                   <th scope="col" className="w-[34%] pb-3 text-left align-bottom">
-                    <MonoLabel>{bi("Item", "Aspek")}</MonoLabel>
+                    <MonoLabel>{"Item"}</MonoLabel>
                   </th>
                   {compare.map((item, i) => (
                     <th key={item.id} scope="col" className="pb-3 pl-3 text-left align-top font-normal">
@@ -216,7 +212,7 @@ export function CompareModal() {
                           {row.better === i && (
                             <span
                               className="mono-label border border-strong px-1 text-ink"
-                              title={bi("Stronger on this item", "Lebih unggul pada aspek ini")}
+                              title={"Stronger on this item"}
                             >
                               ▲
                             </span>
@@ -228,7 +224,7 @@ export function CompareModal() {
                 ))}
                 <tr className="border-t border-hairline">
                   <th scope="row" className="py-2 pr-2 text-left align-top text-[12.5px] font-normal text-ink-2">
-                    {bi("Fit for you", "Kecocokan")}
+                    {"Fit for you"}
                   </th>
                   {compare.map((item) => (
                     <td key={item.id} className="py-2 pl-3 align-top">
@@ -238,7 +234,7 @@ export function CompareModal() {
                 </tr>
                 <tr className="border-t border-hairline">
                   <th scope="row" className="py-2 pr-2 text-left align-top text-[12.5px] font-normal text-ink-2">
-                    {bi("Data coverage", "Kelengkapan data")}
+                    {"Data coverage"}
                   </th>
                   {compare.map((item) => (
                     <td key={item.id} className="py-2 pl-3 align-top">
@@ -258,7 +254,7 @@ export function CompareModal() {
                         }}
                         className="h-8 rounded-bp border border-hairline px-2.5 text-[12.5px] text-ink hover:border-strong"
                       >
-                        {bi("View details", "Lihat rincian")}
+                        {"View details"}
                       </button>
                     </td>
                   ))}
@@ -266,10 +262,7 @@ export function CompareModal() {
               </tbody>
             </table>
             <p className="mt-2 text-[11.5px] leading-snug text-ink-3">
-              {bi(
-                "▲ marks the stronger side on a single item. The opportunity index combines them.",
-                "▲ menandai sisi yang lebih unggul pada satu aspek. Indeks peluang menggabungkan semuanya.",
-              )}
+              {"▲ marks the stronger side on a single item. The opportunity index combines them."}
             </p>
           </div>
         </div>

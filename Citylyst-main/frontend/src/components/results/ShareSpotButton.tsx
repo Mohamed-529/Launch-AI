@@ -9,7 +9,7 @@ import { buildShareUrl, buildWhatsAppShareUrl, compactFieldFindings, compactProf
 import { spotFigures } from "@/lib/spotFigures";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { RankingBasis, RecommendationItem } from "@/types/citylyst";
+import type { RankingBasis, RecommendationItem } from "@/types/launchgrid";
 
 /**
  * Zero-login share menu: encodes the current spot, slider assumptions, CapEx split,
@@ -32,12 +32,12 @@ export function ShareSpotButton({
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const { locale, t, bi, bizName } = useI18n();
+  const { locale, t, bizName } = useI18n();
 
   const city = cityId ?? currentCity();
   const spotKey = spotStorageKey(city, item.id);
-  const searchBudget = useWorkspaceStore((s) => s.budgetIdr);
-  const budgetIdr = budget ?? searchBudget;
+  const searchBudget = useWorkspaceStore((s) => s.budgetInr);
+  const budgetInr = budget ?? searchBudget;
   const overrides = useWorkspaceStore((s) => s.breakEvenOverrides[spotKey]);
   const alloc = useWorkspaceStore((s) => s.capitalAllocations[spotKey]);
   const findings = useWorkspaceStore((s) => s.fieldFindings[spotKey]);
@@ -62,13 +62,13 @@ export function ShareSpotButton({
   }, [open]);
 
   function getUrls() {
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://citylyst.app";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://launchgrid.app";
     const shareUrl = buildShareUrl(origin, {
       v: 1,
       c: city,
       b: item.business_id,
       h: item.h3_index,
-      cap: budgetIdr > 0 ? budgetIdr : item.break_even_defaults.initial_capital_idr,
+      cap: budgetInr > 0 ? budgetInr : item.break_even_defaults.initial_capital_inr,
       ov: overrides && Object.keys(overrides).length > 0 ? overrides : undefined,
       ff: compactFieldFindings(findings),
       alloc: alloc && Object.keys(alloc).length > 0 ? alloc : undefined,
@@ -78,10 +78,10 @@ export function ShareSpotButton({
     const { perDay, calibration: cal } = spotFigures(item, { overrides, findings, basis: runBasis, locale });
     const verdictLabel = cal
       ? cal.verdict === "go"
-        ? bi("GO AHEAD", "LAYAK LANJUT")
+        ? "GO AHEAD"
         : cal.verdict === "reconsider"
-          ? bi("RECONSIDER", "PERTIMBANGKAN ULANG")
-          : bi("CAUTION", "PERLU HATI-HATI")
+          ? "RECONSIDER"
+          : "CAUTION"
       : undefined;
     const whatsappUrl = buildWhatsAppShareUrl(
       shareUrl,
@@ -132,7 +132,7 @@ export function ShareSpotButton({
         )}
       >
         {copied ? <Check aria-hidden size={11} strokeWidth={2.25} /> : <Share2 aria-hidden size={11} strokeWidth={1.75} />}
-        {copied ? bi("Copied", "Disalin") : t("inspector.share")}
+        {copied ? "Copied" : t("inspector.share")}
       </button>
 
       {open && urls && (

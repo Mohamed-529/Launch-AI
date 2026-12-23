@@ -82,22 +82,22 @@ def client() -> TestClient:
 
 @pytest.mark.parametrize("budget", ["NaN", "Infinity", "-Infinity", "-1", "1e20"])
 def test_budget_out_of_range_is_a_422_not_a_500(client, budget):
-    body = f'{{"h3_index": "x", "business_id": "y", "budget_idr": {budget}}}'
-    response = client.post("/cities/surabaya/dossier", content=body, headers={"Content-Type": "application/json"})
+    body = f'{{"h3_index": "x", "business_id": "y", "budget_inr": {budget}}}'
+    response = client.post("/cities/chennai/dossier", content=body, headers={"Content-Type": "application/json"})
     assert response.status_code == 422
 
 
 def test_text_sent_to_the_llm_is_capped(client):
-    body = {"mode": "recommend", "city": "surabaya", "budget_idr": 50_000_000, "query_text": "x" * 5000}
+    body = {"mode": "recommend", "city": "chennai", "budget_inr": 50_000_000, "query_text": "x" * 5000}
     assert client.post("/agent/run", json=body).status_code == 422
     body = {
-        "city": "surabaya",
+        "city": "chennai",
         "message": "hi",
-        "budget_idr": 50_000_000,
+        "budget_inr": 50_000_000,
         "history": [{"role": "user", "content": "x"}] * 21,
     }
     assert client.post("/agent/discuss", json=body).status_code == 422
-    body = {"city": "surabaya", "message": "hi", "budget_idr": 50_000_000, "profile": {"skills": ["x" * 500]}}
+    body = {"city": "chennai", "message": "hi", "budget_inr": 50_000_000, "profile": {"skills": ["x" * 500]}}
     assert client.post("/agent/discuss", json=body).status_code == 422
 
 

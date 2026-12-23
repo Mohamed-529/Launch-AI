@@ -6,45 +6,45 @@ import { cx } from "@/components/blueprint/primitives";
 import { api } from "@/lib/api/client";
 import { CITY_SWITCHING, DEFAULT_CITY, cityMeta, switchCity, useCurrentCity } from "@/lib/city";
 import {
-  EAST_JAVA_REGIONS,
-  PROVINCE_NAME,
+  COUNTRY_NAME,
+  INDIA_REGIONS,
   groupRegions,
   matchesRegionQuery,
   regionForCity,
   regionFullName,
-  type ProvinceRegion,
+  type IndiaRegion,
 } from "@/lib/regions";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { CitySummary } from "@/types/citylyst";
+import type { CitySummary } from "@/types/launchgrid";
 
 /** One selectable row of the listbox, in display order. */
 interface Option {
   key: string;
-  region: ProvinceRegion;
+  region: IndiaRegion;
   /** Backend region summary; null for a region that is not built yet. */
   city: CitySummary | null;
 }
 
-const optionKey = (region: ProvinceRegion) => region.regionId ?? `bps-${region.bpsCode}`;
+const optionKey = (region: IndiaRegion) => region.regionId ?? `census-${region.censusCode}`;
 
 /**
  * City picker in the top bar.
  *
- * The regions the backend has built are pinned at the top and open on click; every other
- * kabupaten/kota of East Java is listed below as "coming soon", so people see the roadmap without
- * being able to open an empty map. A schematic dot map of the province shows the same split and
+ * The metros the backend has built are pinned at the top and open on click; other Indian
+ * metros and Tier-2 growth hubs are listed below as "coming soon", so people see the roadmap
+ * without being able to open an empty map. A schematic dot map of India shows the same split and
  * follows the highlighted row. Switching reloads the page (see `switchCity`).
  */
 export function CitySwitcher({ className }: { className?: string }) {
   const city = useCurrentCity();
   const setCityBenchmarkOpen = useWorkspaceStore((s) => s.setCityBenchmarkOpen);
-  const { t, bi } = useI18n();
+  const { t } = useI18n();
   const [cities, setCities] = useState<CitySummary[] | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  const [notice, setNotice] = useState<ProvinceRegion | null>(null);
+  const [notice, setNotice] = useState<IndiaRegion | null>(null);
   const [switching, setSwitching] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -65,10 +65,10 @@ export function CitySwitcher({ className }: { className?: string }) {
     };
   }, []);
 
-  // Pinned order: the pilot, then ready regions, then limited-data ones (the API lists them by id).
+  // Pinned order: the default launch metro, then ready regions, then limited-data ones.
   const groups = useMemo(() => {
     const rank = (c: CitySummary) => (c.id === DEFAULT_CITY ? 0 : c.readiness === "ready" ? 1 : 2);
-    const ordered = [...(cities ?? [])].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "id"));
+    const ordered = [...(cities ?? [])].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "en-IN"));
     return groupRegions(
       ordered.map((c) => c.id),
       (id) => cityMeta(id).label,
@@ -76,7 +76,7 @@ export function CitySwitcher({ className }: { className?: string }) {
   }, [cities]);
   const summaries = useMemo(() => new Map((cities ?? []).map((c) => [c.id, c])), [cities]);
 
-  // Rows that survive the search, in display order: pinned first, then kota, then kabupaten.
+  // Rows that survive the search, in display order: pinned first, then metros, then tier-2 hubs.
   const options = useMemo<Option[]>(() => {
     const available = groups.available
       .filter((r) => matchesRegionQuery(r, query))
@@ -177,11 +177,11 @@ export function CitySwitcher({ className }: { className?: string }) {
   }
 
   const readyCount = groups.available.length;
-  const total = Math.max(EAST_JAVA_REGIONS.length, readyCount + groups.upcoming.length);
+  const total = Math.max(INDIA_REGIONS.length, readyCount + groups.upcoming.length);
   const availableShown = options.filter((o) => o.city);
   const upcomingShown = options.filter((o) => !o.city);
-  const kotaShown = upcomingShown.filter((o) => o.region.kind === "kota");
-  const kabShown = upcomingShown.filter((o) => o.region.kind === "kabupaten");
+  const metroShown = upcomingShown.filter((o) => o.region.kind === "metro");
+  const tier2Shown = upcomingShown.filter((o) => o.region.kind === "tier2");
 
   const row = (option: Option) => {
     const { region, city: summary } = option;
@@ -211,8 +211,8 @@ export function CitySwitcher({ className }: { className?: string }) {
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold text-ink">{regionFullName(region)}</span>
             <span className="mono-label block truncate text-[10px] text-ink-3">
-              BPS {region.bpsCode}
-              {isCurrent ? ` · ${bi("viewing now", "sedang dilihat")}` : ""}
+              Census {region.censusCode}
+              {isCurrent ? " · viewing now" : ""}
             </span>
           </span>
           {switching === region.regionId ? (
@@ -224,7 +224,7 @@ export function CitySwitcher({ className }: { className?: string }) {
                 limited ? "border-warn/50 text-warn-text" : "border-fit/40 text-fit",
               )}
             >
-              {limited ? t("nav.limitedData") : bi("Ready", "Siap")}
+              {limited ? t("nav.limitedData") : "Ready"}
             </span>
           )}
           <Check aria-hidden size={13} strokeWidth={2} className={cx("shrink-0 text-ink", !isCurrent && "invisible")} />
@@ -241,7 +241,7 @@ export function CitySwitcher({ className }: { className?: string }) {
         aria-disabled
         onPointerMove={() => activeKey !== option.key && setActiveKey(option.key)}
         onClick={() => choose(option)}
-        title={bi(`${regionFullName(region)}: data not available yet`, `${regionFullName(region)}: data belum tersedia`)}
+        title={`${regionFullName(region)}: data not available yet`}
         className={cx(
           "flex cursor-not-allowed items-center gap-2.5 px-3 py-1.5 transition-colors duration-150 ease-bp",
           isActive ? "bg-subtle" : "hover:bg-subtle/60",
@@ -250,7 +250,7 @@ export function CitySwitcher({ className }: { className?: string }) {
         <Lock aria-hidden size={11} strokeWidth={1.75} className="ml-0.5 shrink-0 text-faint" />
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-3">{regionFullName(region)}</span>
         <span className="mono-label shrink-0 rounded-bp border border-dashed border-hairline px-1.5 py-px text-[9.5px] text-ink-3">
-          {bi("Soon", "Segera")}
+          Soon
         </span>
       </div>
     );
@@ -264,7 +264,7 @@ export function CitySwitcher({ className }: { className?: string }) {
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={bi(`City: ${triggerFull}. Change city or regency`, `Kota: ${triggerFull}. Ganti kota atau kabupaten`)}
+          aria-label={`City: ${triggerFull}. Change Indian metro or city`}
           onClick={() => (open ? closePanel() : openPanel())}
           onKeyDown={(event) => {
             if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -298,17 +298,14 @@ export function CitySwitcher({ className }: { className?: string }) {
               "sm:absolute sm:inset-x-auto sm:left-0 sm:top-[calc(100%+6px)] sm:w-[23rem] sm:max-h-[min(640px,calc(100dvh-72px))]",
             )}
           >
-            {/* Province header: how much of East Java is open today. */}
+            {/* Country header: how much of India's launch metro network is open today. */}
             <div className="border-b border-hairline px-3 pt-2.5 pb-2">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="mono-label text-[10.5px] font-semibold tracking-[0.08em] text-ink">
-                  {PROVINCE_NAME.toUpperCase()}
+                  {COUNTRY_NAME.toUpperCase()}
                 </span>
                 <span className="mono-label text-[10px] text-ink-3">
-                  {bi(
-                    `${readyCount} of ${total} cities & regencies live`,
-                    `${readyCount} dari ${total} kab/kota aktif`,
-                  )}
+                  {`${readyCount} of ${total} Indian cities live`}
                 </span>
               </div>
               <div aria-hidden className="mt-1.5 flex gap-px">
@@ -316,7 +313,7 @@ export function CitySwitcher({ className }: { className?: string }) {
                   <span key={i} className={cx("h-1 flex-1", i < readyCount ? "bg-signal" : "bg-subtle")} />
                 ))}
               </div>
-              <ProvinceDotMap
+              <IndiaDotMap
                 className="mt-2 hidden sm:block"
                 available={groups.available}
                 upcoming={groups.upcoming}
@@ -345,7 +342,7 @@ export function CitySwitcher({ className }: { className?: string }) {
                 aria-controls={listId}
                 aria-autocomplete="list"
                 aria-activedescendant={active ? `${baseId}-opt-${active.key}` : undefined}
-                aria-label={bi("Search cities and regencies in East Java", "Cari kota dan kabupaten di Jawa Timur")}
+                aria-label="Search Indian metros and cities"
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -353,7 +350,7 @@ export function CitySwitcher({ className }: { className?: string }) {
                   setActiveKey(null);
                 }}
                 onKeyDown={onInputKey}
-                placeholder={bi(`Search ${total} cities & regencies…`, `Cari ${total} kab/kota…`)}
+                placeholder={`Search ${total} Indian cities…`}
                 className="h-9 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none! placeholder:text-ink-3"
               />
             </div>
@@ -363,31 +360,31 @@ export function CitySwitcher({ className }: { className?: string }) {
               ref={listRef}
               id={listId}
               role="listbox"
-              aria-label={bi("Cities and regencies", "Kota dan kabupaten")}
+              aria-label="Indian cities and metros"
               className="scroll-thin min-h-0 flex-1 overflow-y-auto py-1"
             >
               {availableShown.length > 0 && (
-                <div role="group" aria-label={bi("Ready to analyse", "Siap dianalisis")}>
+                <div role="group" aria-label="Ready to analyse">
                   <SectionLabel icon={<Pin aria-hidden size={10} strokeWidth={2} />} count={availableShown.length}>
-                    {bi("Ready to analyse", "Siap dianalisis")}
+                    Ready to analyse
                   </SectionLabel>
                   {availableShown.map(row)}
                 </div>
               )}
               {upcomingShown.length > 0 && (
-                <div role="group" aria-label={bi("Coming soon", "Segera hadir")} className="mt-1 border-t border-hairline pt-1">
+                <div role="group" aria-label="Coming soon" className="mt-1 border-t border-hairline pt-1">
                   <SectionLabel icon={<Clock3 aria-hidden size={10} strokeWidth={2} />} count={upcomingShown.length}>
-                    {bi("Coming soon · data in preparation", "Segera hadir · data sedang disiapkan")}
+                    Coming soon · data in preparation
                   </SectionLabel>
-                  {kotaShown.length > 0 && <SubLabel>{bi("Cities", "Kota")}</SubLabel>}
-                  {kotaShown.map(row)}
-                  {kabShown.length > 0 && <SubLabel>{bi("Regencies", "Kabupaten")}</SubLabel>}
-                  {kabShown.map(row)}
+                  {metroShown.length > 0 && <SubLabel>Tier-1 Metros</SubLabel>}
+                  {metroShown.map(row)}
+                  {tier2Shown.length > 0 && <SubLabel>Tier-2 Growth Hubs</SubLabel>}
+                  {tier2Shown.map(row)}
                 </div>
               )}
               {options.length === 0 && (
                 <p className="px-3 py-6 text-center text-[12.5px] text-ink-3">
-                  {bi(`No city or regency matches “${query}”.`, `Tidak ada kab/kota yang cocok dengan “${query}”.`)}
+                  {`No Indian city matches “${query}”.`}
                 </p>
               )}
             </div>
@@ -395,27 +392,21 @@ export function CitySwitcher({ className }: { className?: string }) {
             {/* Footer: what happens next, or why the clicked region did not open. */}
             <div aria-live="polite" className="border-t border-hairline px-3 py-2">
               {notice ? (
-                <p key={notice.bpsCode} className="bp-fade-up flex gap-2 text-[12px] leading-snug text-ink-2">
+                <p key={notice.censusCode} className="bp-fade-up flex gap-2 text-[12px] leading-snug text-ink-2">
                   <Clock3 aria-hidden size={13} strokeWidth={1.75} className="mt-px shrink-0 text-signal-text" />
                   <span>
                     <strong className="font-semibold text-ink">{regionFullName(notice)}</strong>{" "}
-                    {bi(
-                      "isn't available yet. Its map, business and population data are still being prepared. Pick one of the pinned regions to analyse now.",
-                      "belum tersedia. Data peta, usaha, dan penduduknya masih kami siapkan. Pilih salah satu wilayah yang disematkan untuk analisis sekarang.",
-                    )}
+                    isn&apos;t available yet. Its map, business and population data are still being prepared. Pick one of the pinned metros to analyse now.
                   </span>
                 </p>
               ) : switching ? (
                 <p className="mono-label flex items-center gap-1.5 text-[10.5px] text-ink-2">
                   <Loader2 aria-hidden size={11} className="animate-spin" />
-                  {bi(`Opening ${cityMeta(switching).label}…`, `Membuka ${cityMeta(switching).label}…`)}
+                  {`Opening ${cityMeta(switching).label}…`}
                 </p>
               ) : (
                 <p className="mono-label text-[10px] leading-relaxed text-ink-3">
-                  {bi(
-                    "More regions open one by one as their data is processed.",
-                    "Wilayah lain menyusul bertahap setelah datanya selesai diolah.",
-                  )}
+                  More Indian cities open one by one as their spatial data is processed.
                 </p>
               )}
             </div>
@@ -453,17 +444,18 @@ function SubLabel({ children }: { children: ReactNode }) {
   );
 }
 
-/* ------------------------------------------------------------------ province dot map */
+/* ------------------------------------------------------------------ India dot map */
 
-// Frame of the schematic map, in degrees. East Java runs ~3.3° east–west and ~1.4° north–south.
-const LON0 = 110.95;
-const LON1 = 114.45;
-const LAT0 = -6.78; // north edge
-const LAT1 = -8.42; // south edge
+// Frame of the schematic India map, in degrees, centered cleanly inside a compact 350x170 drafting box.
+const LON0 = 68.0;
+const LON1 = 97.5;
+const LAT0 = 33.0; // north edge
+const LAT1 = 7.0; // south edge
 const VIEW_W = 350;
-const SCALE = VIEW_W / (LON1 - LON0);
-const VIEW_H = Math.round((LAT0 - LAT1) * SCALE);
-const project = ([lon, lat]: [number, number]) => [(lon - LON0) * SCALE, (LAT0 - lat) * SCALE] as const;
+const VIEW_H = 170;
+const SCALE = VIEW_H / (LAT0 - LAT1);
+const PAD_X = (VIEW_W - (LON1 - LON0) * SCALE) / 2;
+const project = ([lon, lat]: [number, number]) => [PAD_X + (lon - LON0) * SCALE, (LAT0 - lat) * SCALE] as const;
 
 type Side = "right" | "left" | "below" | "above";
 
@@ -486,7 +478,7 @@ function labelSide(at: readonly [number, number], text: string, others: (readonl
   return (["right", "left", "below", "above"] as Side[]).find((side) => fits(rects[side])) ?? "right";
 }
 
-function ProvinceDotMap({
+function IndiaDotMap({
   available,
   upcoming,
   currentId,
@@ -495,15 +487,14 @@ function ProvinceDotMap({
   onHover,
   className,
 }: {
-  available: ProvinceRegion[];
-  upcoming: ProvinceRegion[];
+  available: IndiaRegion[];
+  upcoming: IndiaRegion[];
   currentId: string;
   activeKey: string | null;
-  onPick: (region: ProvinceRegion) => void;
-  onHover: (region: ProvinceRegion | null) => void;
+  onPick: (region: IndiaRegion) => void;
+  onHover: (region: IndiaRegion | null) => void;
   className?: string;
 }) {
-  const { bi } = useI18n();
   const placed = useMemo(() => {
     const all = [...upcoming, ...available].filter((r) => r.dot[0] !== 0);
     const points = all.map((r) => project(r.dot));
@@ -536,25 +527,22 @@ function ProvinceDotMap({
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
       className={cx("w-full overflow-visible", className)}
       role="img"
-      aria-label={bi(
-        `Map of East Java: ${available.length} live regions, ${upcoming.length} coming soon`,
-        `Peta Jawa Timur: ${available.length} wilayah aktif, ${upcoming.length} segera hadir`,
-      )}
+      aria-label={`Map of India: ${available.length} live metros, ${upcoming.length} coming soon`}
       onPointerLeave={() => onHover(null)}
     >
-      {/* Drafting grid, one line per half degree. */}
+      {/* Drafting grid, one line per 5 degrees. */}
       <g stroke="var(--grid-line)" strokeWidth={1}>
-        {Array.from({ length: 8 }, (_, i) => {
-          const x = (111 + i * 0.5 - LON0) * SCALE;
+        {Array.from({ length: 7 }, (_, i) => {
+          const x = PAD_X + (70 + i * 5 - LON0) * SCALE;
           return <line key={`v${i}`} x1={x} x2={x} y1={0} y2={VIEW_H} />;
         })}
-        {Array.from({ length: 4 }, (_, i) => {
-          const y = (LAT0 - (-7 - i * 0.5)) * SCALE;
+        {Array.from({ length: 5 }, (_, i) => {
+          const y = (LAT0 - (10 + i * 5)) * SCALE;
           return <line key={`h${i}`} x1={0} x2={VIEW_W} y1={y} y2={y} />;
         })}
       </g>
       <text x={VIEW_W - 2} y={VIEW_H - 3} textAnchor="end" className="fill-[var(--ink-faint)] font-mono text-[8px]">
-        {bi("schematic · not to boundary", "skematis · bukan batas wilayah")}
+        schematic · not to boundary
       </text>
 
       {placed.map(({ region, at, live }) => {
@@ -593,8 +581,8 @@ function ProvinceDotMap({
               <circle
                 cx={at[0]}
                 cy={at[1]}
-                r={isActive ? 3.4 : region.kind === "kota" ? 2.2 : 2.6}
-                fill={isActive ? "var(--ink-primary)" : region.kind === "kota" ? "var(--ink-faint)" : "var(--bg-surface)"}
+                r={isActive ? 3.4 : region.kind === "metro" ? 2.6 : 2.2}
+                fill={isActive ? "var(--ink-primary)" : region.kind === "metro" ? "var(--ink-faint)" : "var(--bg-surface)"}
                 stroke={isActive ? "var(--ink-primary)" : "var(--ink-faint)"}
                 strokeWidth={1}
               />
@@ -603,7 +591,7 @@ function ProvinceDotMap({
         );
       })}
 
-      {/* Names of the live regions, plus the highlighted one. */}
+      {/* Names of the live metros, plus the highlighted one. */}
       {placed
         .filter((p) => p.live || p === active)
         .map((p) => {
@@ -620,7 +608,7 @@ function ProvinceDotMap({
               stroke="var(--bg-surface)"
               strokeWidth={3}
             >
-              {p === active && !p.live ? `${p.region.kind === "kota" ? "KOTA " : "KAB. "}${p.name}` : p.name}
+              {p.name}
             </text>
           );
         })}

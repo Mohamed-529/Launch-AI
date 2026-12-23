@@ -22,13 +22,12 @@ import { decodeSharePayload } from "@/lib/shareSpot";
 import { localizeReadinessReason } from "@/lib/i18nData";
 import { useI18n } from "@/lib/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { BusinessType, CityProfile } from "@/types/citylyst";
+import type { BusinessType, CityProfile } from "@/types/launchgrid";
 
 function CityMapLoading() {
-  const { bi } = useI18n();
   return (
     <div className="bp-grid flex h-full w-full items-center justify-center bg-canvas">
-      <p className="mono-label bp-pulse text-ink-3">{bi("Loading map canvas…", "Memuat kanvas peta…")}</p>
+      <p className="mono-label bp-pulse text-ink-3">{"Loading map canvas…"}</p>
     </div>
   );
 }
@@ -66,11 +65,11 @@ function ResultsAnchor() {
 /** Says what the sentence asked for that the results cannot answer, above the results themselves. */
 function IntentNote() {
   const intent = useWorkspaceStore((s) => s.lastIntent);
-  const budgetIdr = useWorkspaceStore((s) => s.lastRequest?.budget_idr ?? s.budgetIdr);
+  const budgetInr = useWorkspaceStore((s) => s.lastRequest?.budget_inr ?? s.budgetInr);
   const ready = useWorkspaceStore((s) => s.result !== null || s.runStatus === "running");
   const { locale } = useI18n();
   const setCityBenchmarkOpen = useWorkspaceStore((s) => s.setCityBenchmarkOpen);
-  const text = intent && ready ? intentNotice(locale, intent, budgetIdr) : null;
+  const text = intent && ready ? intentNotice(locale, intent, budgetInr) : null;
   const otherCities = ready ? (intent?.other_city_ids ?? []).map((id) => cityMeta(id).label) : [];
   if (!text && otherCities.length === 0) return null;
   return (
@@ -78,11 +77,9 @@ function IntentNote() {
       {text && <p>{text}</p>}
       {otherCities.length > 0 && (
         <p>
-          {locale === "id"
-            ? `Kamu juga menyebut ${otherCities.join(" dan ")}. Hasil di bawah untuk ${cityMeta().label}. `
-            : `You also mentioned ${otherCities.join(" and ")}. The results below are for ${cityMeta().label}. `}
+          {`You also mentioned ${otherCities.join(" and ")}. The results below are for ${cityMeta().label}. `}
           <button type="button" onClick={() => setCityBenchmarkOpen(true)} className="font-medium text-blueprint underline underline-offset-2">
-            {locale === "id" ? "Bandingkan kotanya" : "Compare the cities"}
+            {"Compare the cities"}
           </button>
         </p>
       )}
@@ -108,13 +105,12 @@ function RightPanelTabs() {
   const discussionOpen = useWorkspaceStore((s) => s.discussionOpen);
   const setDiscussionOpen = useWorkspaceStore((s) => s.setDiscussionOpen);
   const count = useWorkspaceStore((s) => s.discussionMessages.length);
-  const { bi } = useI18n();
   const tabs = [
-    { id: "details", label: bi("Spot details", "Rincian lokasi"), active: !discussionOpen },
-    { id: "chat", label: `Citylyst AI${count ? ` (${count})` : ""}`, active: discussionOpen },
+    { id: "details", label: "Spot details", active: !discussionOpen },
+    { id: "chat", label: `LaunchGrid AI${count ? ` (${count})` : ""}`, active: discussionOpen },
   ];
   return (
-    <div role="tablist" aria-label={bi("Right panel", "Panel kanan")} className="flex shrink-0 border-b border-hairline bg-surface px-2">
+    <div role="tablist" aria-label={"Right panel"} className="flex shrink-0 border-b border-hairline bg-surface px-2">
       {tabs.map((tab) => (
         <button
           key={tab.id}
@@ -152,7 +148,6 @@ function MobileSheet({
   const resultNonce = useWorkspaceStore((s) => s.resultNonce);
   const pinMode = useWorkspaceStore((s) => s.pinMode);
   const openStepId = useWorkspaceStore((s) => s.openStepId);
-  const { bi } = useI18n();
   const [tab, setTab] = useState<SheetTab>("search");
   const [snap, setSnap] = useState<SheetSnap>("half");
   const dragStart = useRef<number | null>(null);
@@ -210,29 +205,26 @@ function MobileSheet({
     setSnap((current) => order[Math.min(2, Math.max(0, order.indexOf(current) + direction))]);
 
   const tabs: { id: SheetTab; label: string; disabled?: boolean }[] = [
-    { id: "search", label: bi("Search", "Cari") },
-    { id: "results", label: bi("Results", "Hasil"), disabled: !result && runStatus !== "running" },
-    { id: "inspector", label: bi("Details", "Rincian"), disabled: !selected },
-    { id: "ai", label: bi("AI", "AI"), disabled: !result },
+    { id: "search", label: "Search" },
+    { id: "results", label: "Results", disabled: !result && runStatus !== "running" },
+    { id: "inspector", label: "Details", disabled: !selected },
+    { id: "ai", label: "AI", disabled: !result },
   ];
 
   return (
     <section
-      aria-label={bi("Workspace panels", "Panel workspace")}
+      aria-label={"Workspace panels"}
       className="absolute inset-x-0 bottom-0 z-20 flex flex-col border-t border-strong bg-surface shadow-float transition-[height] duration-300 ease-bp"
       style={{ height: mapless ? "100%" : SNAP_HEIGHT[snap] }}
     >
       {mapless ? (
         <p className="border-b border-hairline bg-canvas px-3.5 py-1.5 text-[11.5px] leading-snug text-ink-2">
-          {bi(
-            "This browser cannot draw the map (WebGL is off). Every result and number still works.",
-            "Browser ini tidak bisa menampilkan peta (WebGL mati). Semua hasil dan angka tetap bisa dipakai.",
-          )}
+          {"This browser cannot draw the map (WebGL is off). Every result and number still works."}
         </p>
       ) : (
       <button
         type="button"
-        aria-label={snap === "full" ? bi("Collapse panel", "Kecilkan panel") : bi("Expand panel", "Perbesar panel")}
+        aria-label={snap === "full" ? "Collapse panel" : "Expand panel"}
         onClick={() => setSnap((current) => (current === "peek" ? "half" : current === "half" ? "full" : "peek"))}
         onPointerDown={(event) => {
           dragStart.current = event.clientY;
@@ -251,7 +243,7 @@ function MobileSheet({
         <span aria-hidden className="h-1 w-10 rounded-full bg-hairline" />
       </button>
       )}
-      <div role="tablist" aria-label={bi("Panels", "Panel")} className="flex shrink-0 border-b border-hairline px-2">
+      <div role="tablist" aria-label={"Panels"} className="flex shrink-0 border-b border-hairline px-2">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -313,7 +305,7 @@ export function Workspace() {
   const discussionOpen = useWorkspaceStore((s) => s.discussionOpen);
   const chatWide = useWorkspaceStore((s) => s.chatWide);
   const hasChat = useWorkspaceStore((s) => s.discussionMessages.length > 0 || s.discussionStatus !== "idle");
-  const { locale, bi } = useI18n();
+  const { locale } = useI18n();
   const [city, setCity] = useState<CityProfile | null>(null);
   const [businessTypes, setBusinessTypes] = useState<BusinessType[]>([]);
   const [bootError, setBootError] = useState(false);
@@ -336,7 +328,7 @@ export function Workspace() {
     };
   }, []);
 
-  // One-click entry from landing page or shared snapshot links (?share=..., ?preset=mr-a, ?mode=...).
+  // One-click entry from landing page or shared snapshot links (?share=..., ?preset=arjun, ?mode=...).
   useEffect(() => {
     if (presetHandled.current) return;
     presetHandled.current = true;
@@ -351,9 +343,7 @@ export function Workspace() {
       } else {
         setOpeningShared(false);
         store.setNotice(
-          store.locale === "id"
-            ? "Tautan yang dibagikan tampak tidak lengkap atau kedaluwarsa."
-            : "That shared link looks incomplete or expired.",
+          "That shared link looks incomplete or expired.",
         );
       }
       return;
@@ -362,11 +352,11 @@ export function Workspace() {
     if (mode === "inspect" || mode === "find" || mode === "desert") {
       store.setMode(mode === "inspect" ? "inspect_point" : mode === "desert" ? "service_desert" : "find_location");
       router.replace("/explore", { scroll: false });
-    } else if (searchParams.get("preset") === "mr-a" && CITY_SWITCHING && currentCity() !== DEFAULT_CITY) {
-      // Mr. A lives in Surabaya, whatever city this browser looked at last.
-      window.location.replace(`/explore?city=${DEFAULT_CITY}&preset=mr-a`);
-    } else if (searchParams.get("preset") === "mr-a") {
-      store.applyMrAPreset();
+    } else if (searchParams.get("preset") === "arjun" && CITY_SWITCHING && currentCity() !== DEFAULT_CITY) {
+      // Arjun lives in Chennai, whatever city this browser looked at last.
+      window.location.replace(`/explore?city=${DEFAULT_CITY}&preset=arjun`);
+    } else if (searchParams.get("preset") === "arjun") {
+      store.applyArjunPreset();
       router.replace("/explore", { scroll: false });
       void useWorkspaceStore.getState().run();
     } else if (searchParams.get("run") === "1" && store.runStatus === "idle") {
@@ -390,18 +380,15 @@ export function Workspace() {
       <TopNav variant="workspace" />
       {bootError && (
         <p role="alert" className="border-b border-avoid/40 bg-surface px-4 py-1.5 text-[12.5px] text-avoid">
-          {bi("Could not load the city profile. Reload the page to try again.", "Gagal memuat data kota. Muat ulang halaman untuk mencoba lagi.")}
+          {"Could not load the city profile. Reload the page to try again."}
         </p>
       )}
       {city?.readiness?.status === "limited_data" && (
         <p role="status" className="border-b border-warn/50 bg-surface px-4 py-1.5 text-[12.5px] leading-snug text-ink-2">
           <span className="font-medium text-ink">
-            {bi(`Limited data for ${cityMeta().label}.`, `Data terbatas untuk ${cityMeta().label}.`)}
+            {`Limited data for ${cityMeta().label}.`}
           </span>{" "}
-          {bi(
-            "Read results as leads to check on the ground, not final recommendations.",
-            "Jadikan hasil sebagai petunjuk awal untuk dicek langsung di lapangan.",
-          )}{" "}
+          {"Read results as leads to check on the ground, not final recommendations."}{" "}
           {city.readiness.reasons.map((r) => localizeReadinessReason(r, locale)).join(" ")}
         </p>
       )}
@@ -410,17 +397,17 @@ export function Workspace() {
         // Layout depends on the viewport, which the server cannot know: hold a neutral
         // canvas until hydration instead of flashing the wrong layout.
         <div className="bp-grid flex min-h-0 flex-1 items-center justify-center">
-          <p className="mono-label bp-pulse text-ink-3">{bi("Preparing workspace…", "Menyiapkan aplikasi…")}</p>
+          <p className="mono-label bp-pulse text-ink-3">{"Preparing workspace…"}</p>
         </div>
       ) : openingShared ? (
         <div role="status" className="bp-grid flex min-h-0 flex-1 items-center justify-center">
-          <p className="mono-label bp-pulse text-ink-3">{bi("Opening the shared analysis…", "Membuka analisis yang dibagikan…")}</p>
+          <p className="mono-label bp-pulse text-ink-3">{"Opening the shared analysis…"}</p>
         </div>
       ) : isDesktop ? (
         <>
           <div className="flex min-h-0 flex-1">
             <aside
-              aria-label={bi("Search and results", "Pencarian dan hasil")}
+              aria-label={"Search and results"}
               className="scroll-thin w-[360px] shrink-0 overflow-y-auto border-r border-hairline bg-surface"
             >
               <LeftPanel city={city} businessTypes={businessTypes} />
@@ -433,7 +420,7 @@ export function Workspace() {
               {(selected || discussionOpen) && (
                 <motion.aside
                   key="right-panel"
-                  aria-label={discussionOpen ? "Citylyst AI" : bi("Location details", "Rincian lokasi")}
+                  aria-label={discussionOpen ? "LaunchGrid AI" : "Location details"}
                   initial={reducedMotion ? false : { width: 0, opacity: 0 }}
                   animate={{ width: rightWidth, opacity: 1 }}
                   exit={reducedMotion ? { opacity: 0 } : { width: 0, opacity: 0 }}

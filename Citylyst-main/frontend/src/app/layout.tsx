@@ -17,11 +17,11 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Citylyst | Spatial AI Business Site Advisor",
-    template: "%s | Citylyst",
+    default: "LaunchGrid | Commercial Site-Selection & Viability for Indian Metros",
+    template: "%s | LaunchGrid",
   },
   description:
-    "A spatial AI agent that scores every 175 m hexagon of a city for business feasibility and unmet supply, using open data and transparent, auditable math.",
+    "LaunchGrid scores every 175 m locality block across Chennai, Bengaluru, Hyderabad, and Delhi for commercial demand, unmet supply, INR break-even math, and Indian MSME compliance.",
 };
 
 export const viewport: Viewport = {

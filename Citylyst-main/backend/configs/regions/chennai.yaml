@@ -1,0 +1,33 @@
+# Chennai Metropolitan Area. Cells inside the buffer feed Existing counts and features but are never ranked,
+# so businesses just across the Thiruvallur / Chengalpattu border are not missed (edge effect).
+id: chennai
+name: Chennai
+state: Tamil Nadu
+census_code: "33603"
+zoning_authority: CMDA
+zoning_portal_url: https://cmdachennai.gov.in/
+core:
+  - { census_code: "33603", boundary_name: "Chennai" }
+buffer_km: 2
+buffer_neighbours:
+  - { census_code: "33602", boundary_name: "Thiruvallur" }
+  - { census_code: "33630", boundary_name: "Chengalpattu" }
+  - { census_code: "33604", boundary_name: "Kancheepuram" }
+h3_resolution: 9
+built_up_mask:
+  min_buildings: 3
+  min_population: 20
+map:
+  center: [80.2707, 13.0827]
+  zoom: 11.5
+# Monthly minimum wage for shop/commercial staff in break-even defaults.
+labor:
+  minimum_wage_inr: 18500
+  year: 2026
+  source: Tamil Nadu Labour Welfare and Skill Development Department (Shops & Establishments)
+  url: https://labour.tn.gov.in/
+population:
+  total: 11933000
+  year: 2025
+  source: Census of India / MoHFW Population Projections (Chennai Metropolitan Area)
+  url: https://censusindia.gov.in/

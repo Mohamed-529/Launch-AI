@@ -1,1 +1,1 @@
-"""Citylyst FastAPI application: REST endpoints and the agent stream."""
+"""LaunchGrid FastAPI application: REST endpoints and the agent stream."""

@@ -1,4 +1,4 @@
-"""Pydantic mirror of frontend/src/types/citylyst.ts (keep the three files in lockstep)."""
+"""Pydantic mirror of frontend/src/types/launchgrid.ts (keep the three files in lockstep)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ class RequestModel(BaseModel):
 
 
 # Request field types. Text that can reach the LLM prompt is capped so one request cannot fill it.
-BudgetIdr = Annotated[float, Field(ge=0, le=50_000_000_000)]
+BudgetInr = Annotated[float, Field(ge=0, le=50_000_000_000)]
 DistanceKm = Annotated[float, Field(gt=0, le=1_000)]
 Ident = Annotated[str, Field(max_length=64)]
 ShortText = Annotated[str, Field(max_length=200)]
@@ -28,7 +28,7 @@ ConfidenceLevel = Literal["high", "medium", "low"]
 PermitRiskLevel = Literal["low", "medium_low", "medium_high", "high"]
 ZoningStatus = Literal["allowed", "restricted", "not_available"]
 AnchorType = Literal["campus", "station", "hospital", "market", "mall", "office"]
-# "dekat kampus": the kind of place a search must be near (one within 1 km of the spot).
+# "near campus": the kind of place a search must be near (one within 1 km of the spot).
 NearAnchorType = Literal["campus", "school", "market", "mall", "office", "station", "hospital"]
 AgentToolName = Literal[
     "get_city_profile",
@@ -172,36 +172,36 @@ class ComparableAreas(BaseModel):
 
 class SpecialRequirement(BaseModel):
     text: str
-    tag: str | None = None  # short name for the result card, e.g. "SPP-IRT"
+    tag: str | None = None  # short name for the result card, e.g. "FSSAI Basic"
     source_url: str | None = None
 
 
 class Permit(BaseModel):
-    kbli_code: str  # KBLI 2025
-    kbli_title: str
-    kbli_2020_code: str | None = None  # the older code, when it changed
+    nic_code: str  # NIC 2008
+    nic_title: str
+    nic_division: str | None = None  # the older code, when it changed
     risk_level: PermitRiskLevel
     license_summary: str
     special_requirements: list[SpecialRequirement]
     zoning_status: ZoningStatus
-    gistaru_url: str
+    zoning_portal_url: str
 
 
 class BreakEvenDefaults(BaseModel):
     catchment_population: float
-    initial_capital_idr: float
-    monthly_rent_idr: float
+    initial_capital_inr: float
+    monthly_rent_inr: float
     # Wages of paid staff besides the owner, at the region's minimum wage; 0 when the owner runs it alone.
-    staff_monthly_idr: float = 0
+    staff_monthly_inr: float = 0
     staff_count: int = 0
     staff_role: str | None = None
-    other_monthly_costs_idr: float  # utilities, supplies and the rest; never wages
-    avg_ticket_idr: float
+    other_monthly_costs_inr: float  # utilities, supplies and the rest; never wages
+    avg_ticket_inr: float
     gross_margin_pct: float
     payback_months: float
     open_days_per_month: float
     # Monthly income the owner needs from the business, on top of costs (0 = break-even only).
-    owner_income_idr: float | None = None
+    owner_income_inr: float | None = None
     assumptions_meta: dict[str, str]
 
 
@@ -211,8 +211,8 @@ class RecommendationItem(BaseModel):
     business_id: str
     business_name: str
     area_name: str
-    # Kecamatan (district) of the cell, from the BPS boundary join; area_name is its kelurahan.
-    kecamatan: str | None = None
+    # Zone (district) of the cell, from the Census of India boundary join; area_name is its ward.
+    zone: str | None = None
     h3_index: str
     centroid: LngLat
     catchment_radius_m: float
@@ -251,30 +251,30 @@ class UserProfile(RequestModel):
     assets: list[Asset] = []
     # Months to win the start-up capital back (default 18) and the monthly income they need from it.
     payback_months: int | None = Field(default=None, ge=6, le=48)
-    income_target_idr: float | None = Field(default=None, ge=0)
+    income_target_inr: float | None = Field(default=None, ge=0)
     # Monthly rent they said they pay or were quoted; replaces the assumption everywhere (own premises win).
-    monthly_rent_idr: float | None = Field(default=None, ge=0, le=1_000_000_000)
+    monthly_rent_inr: float | None = Field(default=None, ge=0, le=1_000_000_000)
 
 
 class AgentRunRequest(RequestModel):
     mode: AppMode
     city: Ident
     query_text: str | None = Field(default=None, max_length=2000)
-    budget_idr: BudgetIdr
+    budget_inr: BudgetInr
     home: LngLat | None = None
-    # "Gubeng atau Ngagel": more places to search around, each with the same maximum distance as `home`.
+    # "T. Nagar or Alwarpet": more places to search around, each with the same maximum distance as `home`.
     also_near: list[LngLat] = Field(default=[], max_length=4)
     max_distance_km: DistanceKm | None = None
     # Recommend / find a spot: keep only spots with this kind of place within 1 km. When left out, the
-    # backend reads it from query_text ("dekat kampus").
+    # backend reads it from query_text ("near campus").
     near_anchor_type: NearAnchorType | None = None
     business_id: Ident | None = None
-    # Recommend mode: business types the person asked for ("kuliner") or ruled out ("bukan laundry").
+    # Recommend mode: business types the person asked for ("food") or ruled out ("not laundry").
     preferred_business_ids: list[Ident] = Field(default=[], max_length=64)
     excluded_business_ids: list[Ident] = Field(default=[], max_length=64)
     point: LngLat | None = None
     profile: UserProfile = UserProfile()
-    locale: Literal["en", "id"] | None = None
+    locale: Literal["en"] | None = None
     # Data provenance passed to the LLM via context_block. Defaults to fail-closed mock.
     data_mode: Literal["mock", "live"] = "mock"
     demo_preset: bool = False
@@ -288,8 +288,8 @@ class IntentRequest(RequestModel):
 
 class IntentArea(BaseModel):
     name: str
-    kind: Literal["kecamatan", "kelurahan", "landmark"]
-    kecamatan: str | None = None
+    kind: Literal["zone", "ward", "landmark"]
+    zone: str | None = None
     position: LngLat
 
 
@@ -299,8 +299,8 @@ class IntentProfile(BaseModel):
     risk: Literal["low", "medium", "high"] | None = None
     assets: list[Asset] = []
     payback_months: int | None = None
-    income_target_idr: float | None = None
-    monthly_rent_idr: float | None = None
+    income_target_inr: float | None = None
+    monthly_rent_inr: float | None = None
 
 
 class UnscoredBusiness(BaseModel):
@@ -316,20 +316,20 @@ class IntentResult(BaseModel):
 
     city_id: str | None
     city_source: Literal["text", "default"]
-    # The other supported cities the text offers as an alternative ("di Malang atau Surabaya").
+    # The other supported cities the text offers as an alternative ("in Bengaluru or Chennai").
     other_city_ids: list[str] = []
     unsupported_city: str | None = None
-    budget_idr: float | None = None
+    budget_inr: float | None = None
     budget_range: list[float] | None = None
-    rent_idr: float | None = None
+    rent_inr: float | None = None
     area: IntentArea | None = None
-    other_areas: list[IntentArea] = []  # "Gubeng atau Ngagel": every area after the first
+    other_areas: list[IntentArea] = []  # "T. Nagar or Alwarpet": every area after the first
     max_distance_km: float | None = None
     near_anchor_type: NearAnchorType | None = None
     business_ids: list[str] = []
     excluded_business_ids: list[str] = []
     unscored_business: UnscoredBusiness | None = None
-    language: Literal["en", "id"] | None = None  # None when the text is too short to tell
+    language: Literal["en"] | None = None  # None when the text is too short to tell
     sectors: list[str] = []
     goals: list[Literal["long_term", "fast_payback", "side_income", "passive", "full_time", "beginner", "low_risk", "high_risk"]] = []
     profile: IntentProfile = IntentProfile()
@@ -339,7 +339,7 @@ class IntentResult(BaseModel):
 class DossierRequest(RequestModel):
     h3_index: Ident
     business_id: Ident
-    budget_idr: BudgetIdr
+    budget_inr: BudgetInr
     profile: UserProfile = UserProfile()
     # Home pin: with `owns_space`, the dossier for the home cell assumes no rent.
     home: LngLat | None = None
@@ -351,7 +351,7 @@ class CompareRequest(RequestModel):
     business_id: Ident
     h3_a: Ident
     h3_b: Ident
-    budget_idr: BudgetIdr = 0
+    budget_inr: BudgetInr = 0
     profile: UserProfile = UserProfile()
 
 
@@ -377,11 +377,11 @@ class BusinessType(BaseModel):
     id: str
     name: str
     short_name: str
-    kbli_code: str
+    nic_code: str
     competition_pattern: CompetitionPattern
     catchment_radius_m: float
-    capital_min_idr: float
-    capital_max_idr: float
+    capital_min_inr: float
+    capital_max_inr: float
     segment_label: str
 
 
@@ -408,7 +408,7 @@ class FeaturedArea(BaseModel):
     """A district where many ideas have open room: drives example prompts and quick picks per city."""
 
     name: str
-    kelurahan: str | None = None
+    ward: str | None = None
     position: LngLat
     open_spots: int
     business_types: int
@@ -470,7 +470,7 @@ class SurveyChecklistItem(BaseModel):
 class SpotFieldContextRequest(RequestModel):
     h3_index: Ident
     business_id: Ident
-    budget_idr: BudgetIdr = 0
+    budget_inr: BudgetInr = 0
     profile: UserProfile = UserProfile()
     home: LngLat | None = None
 
@@ -488,7 +488,7 @@ class SpotFieldContext(BaseModel):
 class FieldFindings(RequestModel):
     extra_unmapped_competitors: int = Field(default=0, ge=0, le=50)
     closed_competitor_ids: list[Ident] = Field(default=[], max_length=100)
-    actual_monthly_rent_idr: float | None = Field(default=None, ge=0)
+    actual_monthly_rent_inr: float | None = Field(default=None, ge=0)
     zoning_check: ZoningCheck = "unchecked"
     checked_items: list[Ident] = Field(default=[], max_length=100)
     notes: str = Field(default="", max_length=600)
@@ -498,20 +498,20 @@ class BreakEvenOverrides(RequestModel):
     """Every cost input the person may change, wherever they change it: the sliders, the survey or a document
     revision. One shape, so a change made in one place reaches all of them."""
 
-    initial_capital_idr: float | None = Field(default=None, ge=1_000_000, le=50_000_000_000)
-    staff_monthly_idr: float | None = Field(default=None, ge=0)
-    other_monthly_costs_idr: float | None = Field(default=None, ge=0)
-    monthly_rent_idr: float | None = Field(default=None, ge=0)
-    avg_ticket_idr: float | None = Field(default=None, gt=0)
+    initial_capital_inr: float | None = Field(default=None, ge=100_000, le=50_000_000_000)
+    staff_monthly_inr: float | None = Field(default=None, ge=0)
+    other_monthly_costs_inr: float | None = Field(default=None, ge=0)
+    monthly_rent_inr: float | None = Field(default=None, ge=0)
+    avg_ticket_inr: float | None = Field(default=None, gt=0)
     gross_margin_pct: float | None = Field(default=None, gt=0, le=100)
     payback_months: float | None = Field(default=None, ge=1, le=120)
-    owner_income_idr: float | None = Field(default=None, ge=0)
+    owner_income_inr: float | None = Field(default=None, ge=0)
 
 
 class BusinessPlanRequest(RequestModel):
     h3_index: Ident
     business_id: Ident
-    budget_idr: BudgetIdr
+    budget_inr: BudgetInr
     profile: UserProfile = UserProfile()
     home: LngLat | None = None
     overrides: BreakEvenOverrides | None = None
@@ -521,7 +521,7 @@ class ReviseDocumentRequest(RequestModel):
     city: Ident
     h3_index: Ident
     business_id: Ident
-    budget_idr: BudgetIdr
+    budget_inr: BudgetInr
     profile: UserProfile = UserProfile()
     home: LngLat | None = None
     overrides: dict[Ident, float] = Field(default={}, max_length=32)
@@ -530,19 +530,19 @@ class ReviseDocumentRequest(RequestModel):
     strategy: str | None = Field(default=None, max_length=4000)
     strategy_origin: Literal["llm", "template"] | None = None
     instruction: str = Field(min_length=1, max_length=1000)
-    locale: Literal["en", "id"] | None = None
+    locale: Literal["en"] | None = None
     data_mode: Literal["mock", "live"] = "mock"
 
 
 class CalibrateRequest(RequestModel):
     h3_index: Ident
     business_id: Ident
-    budget_idr: BudgetIdr
+    budget_inr: BudgetInr
     profile: UserProfile = UserProfile()
     home: LngLat | None = None
     findings: FieldFindings = FieldFindings()
     break_even_overrides: BreakEvenOverrides | None = None
-    language: Literal["en", "id"] = "en"
+    language: Literal["en"] = "en"
 
 
 class SynthesisCitation(BaseModel):
@@ -576,7 +576,7 @@ class CalibrationResult(BaseModel):
     adjusted_ranked_gap: float
     adjusted_gap_median: float | None = None
     adjusted_gap_q25: float | None = None
-    effective_rent_idr: float
+    effective_rent_inr: float
     raw_customers_per_day: int
     adjusted_customers_per_day: int
     # The opportunity index before and after the findings (rivals move the room part, costs the payback part).
@@ -621,7 +621,7 @@ class AgentDiscussRequest(RequestModel):
     city: Ident
     message: str = Field(min_length=1, max_length=1000)
     mode: AppMode = "recommend"
-    budget_idr: BudgetIdr
+    budget_inr: BudgetInr
     home: LngLat | None = None
     max_distance_km: DistanceKm | None = None
     business_id: Ident | None = None
@@ -630,7 +630,7 @@ class AgentDiscussRequest(RequestModel):
     history: list[DiscussionTurn] = Field(default=[], max_length=20)
     recommendations: list[DiscussionRecommendationRef] = Field(default=[], max_length=50)
     selected: DiscussionSelectedSpot | None = None
-    locale: Literal["en", "id"] | None = None
+    locale: Literal["en"] | None = None
     # Data provenance passed to the LLM via discussion context. Defaults to fail-closed mock.
     data_mode: Literal["mock", "live"] = "mock"
     demo_preset: bool = False
@@ -648,7 +648,7 @@ class SearchPlaceResult(BaseModel):
 
 class CompareCitiesRequest(RequestModel):
     business_id: Ident | None = None
-    budget_idr: BudgetIdr = 50_000_000
+    budget_inr: BudgetInr = 1_000_000
     profile: UserProfile = UserProfile()
     cities: list[Ident] | None = Field(default=None, max_length=20)
 
@@ -678,7 +678,7 @@ class CityBenchmarkRow(BaseModel):
 
 
 class CompareCitiesResponse(BaseModel):
-    budget_idr: float
+    budget_inr: float
     business_id: str | None = None
     ranking_basis: RankingBasis
     cities: list[CityBenchmarkRow]

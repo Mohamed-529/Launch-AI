@@ -5,20 +5,21 @@ import { Building2, GraduationCap, MapPin, Search, X } from "lucide-react";
 import { cx } from "@/components/blueprint/primitives";
 import { api } from "@/lib/api/client";
 import { useI18n } from "@/lib/useI18n";
-import type { SearchPlaceResult } from "@/types/citylyst";
+import type { SearchPlaceResult } from "@/types/launchgrid";
 
-const KIND_BADGE: Record<string, { en: string; id: string }> = {
-  area: { en: "AREA", id: "AREA" },
-  kecamatan: { en: "KEC", id: "KEC" },
-  kelurahan: { en: "KEL", id: "KEL" },
-  campus: { en: "CAMPUS", id: "KAMPUS" },
-  station: { en: "TRANSIT", id: "STASIUN" },
-  hospital: { en: "HOSPITAL", id: "RS" },
-  market: { en: "MARKET", id: "PASAR" },
-  mall: { en: "MALL", id: "MAL" },
-  office: { en: "OFFICE", id: "KANTOR" },
-  school: { en: "SCHOOL", id: "SEKOLAH" },
-  puskesmas: { en: "CLINIC", id: "KLINIK" },
+const KIND_BADGE: Record<string, { en: string }> = {
+  area: { en: "AREA" },
+  zone: { en: "ZONE" },
+  ward: { en: "WARD" },
+  campus: { en: "CAMPUS" },
+  station: { en: "TRANSIT" },
+  hospital: { en: "HOSPITAL" },
+  market: { en: "MARKET" },
+  mall: { en: "MALL" },
+  office: { en: "OFFICE" },
+  school: { en: "SCHOOL" },
+  health_centre: { en: "CLINIC" },
+  clinic: { en: "CLINIC" },
 };
 
 function PlaceIcon({ kind }: { kind: string }) {
@@ -27,38 +28,12 @@ function PlaceIcon({ kind }: { kind: string }) {
   return <MapPin aria-hidden size={12} className="shrink-0 text-signal-text" />;
 }
 
-const SUBTITLE_ID_MAP: [RegExp, string][] = [
-  [/^District · /i, "Kawasan · "],
-  [/^Campus$/i, "Kampus"],
-  [/^Transit station$/i, "Stasiun / terminal"],
-  [/^Hospital$/i, "Rumah sakit"],
-  [/^Market$/i, "Pasar"],
-  [/^Mall$/i, "Mal"],
-  [/^Office \/ hub$/i, "Perkantoran"],
-  [/^School$/i, "Sekolah"],
-  [/^Clinic$/i, "Klinik"],
-  [/^Landmark$/i, "Tempat menarik"],
-];
-
-/** The backend marks places just across the city line as "<kind> · outside <city>". */
-const OUTSIDE_SUFFIX = / · outside (.+)$/i;
-
-function localizeSubtitle(subtitle: string, locale: "en" | "id"): string {
-  if (locale !== "id") return subtitle;
-  const outside = subtitle.match(OUTSIDE_SUFFIX);
-  const base = outside ? subtitle.slice(0, outside.index) : subtitle;
-  let localized = base;
-  for (const [re, replacement] of SUBTITLE_ID_MAP) {
-    if (re.test(base)) {
-      localized = base.replace(re, replacement);
-      break;
-    }
-  }
-  return outside ? `${localized} · di luar ${outside[1]}` : localized;
+function localizeSubtitle(subtitle: string, _locale: "en" = "en"): string {
+  return subtitle;
 }
 
 /**
- * Instant local autocomplete over districts, kelurahan/kecamatan, campuses,
+ * Instant local autocomplete over districts, ward/zone, campuses,
  * markets, malls, hospitals, and transit stations (zero external API keys).
  */
 export function PlaceSearchBox({
@@ -83,9 +58,9 @@ export function PlaceSearchBox({
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const { locale, bi } = useI18n();
-  const effectivePlaceholder = placeholder ?? bi("Search campus, district, or landmark…", "Cari kampus, kelurahan, atau landmark…");
-  const effectiveAriaLabel = ariaLabel ?? bi("Search places in this city", "Cari tempat di kota ini");
+  const { locale } = useI18n();
+  const effectivePlaceholder = placeholder ?? "Search campus, district, or landmark…";
+  const effectiveAriaLabel = ariaLabel ?? "Search places in this city";
 
   useEffect(() => {
     if (!open) return;
@@ -183,7 +158,7 @@ export function PlaceSearchBox({
               setQuery("");
               setOpen(true);
             }}
-            aria-label={bi("Clear search", "Hapus pencarian")}
+            aria-label={"Clear search"}
             className="mr-1 flex size-6 shrink-0 items-center justify-center rounded-bp text-ink-3 hover:bg-subtle hover:text-ink"
           >
             <X aria-hidden size={12} />
@@ -199,11 +174,11 @@ export function PlaceSearchBox({
         >
           {loading && results.length === 0 ? (
             <li className="mono-label px-2.5 py-2 text-ink-3">
-              {bi("Searching local places…", "Mencari nama tempat…")}
+              {"Searching local places…"}
             </li>
           ) : results.length === 0 ? (
             <li className="px-2.5 py-2 text-[12px] text-ink-3">
-              {bi("No matching area or landmark in this city.", "Area atau landmark tidak ditemukan di kota ini.")}
+              {"No matching area or landmark in this city."}
             </li>
           ) : (
             results.map((place, idx) => (
@@ -229,9 +204,7 @@ export function PlaceSearchBox({
                   </span>
                   <span className="mono-label mt-0.5 shrink-0 rounded-[2px] bg-subtle px-1 py-0.5 text-[9px] text-ink-2">
                     {KIND_BADGE[place.kind]
-                      ? locale === "id"
-                        ? KIND_BADGE[place.kind].id
-                        : KIND_BADGE[place.kind].en
+                      ? KIND_BADGE[place.kind].en
                       : place.kind.toUpperCase()}
                   </span>
                 </button>

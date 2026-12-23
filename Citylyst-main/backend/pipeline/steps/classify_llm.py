@@ -1,4 +1,4 @@
-"""S07b: LLM check of the rule labels that the Phase 0 audit found weak (toko kelontong ~50 % and fotokopi
+"""S07b: LLM check of the rule labels that the Phase 0 audit found weak (kirana store ~50 % and photocopy
 ~10–70 % precise), plus the vehicle-repair and hair places the rules could not split.
 
 Reads and rewrites interim/<region>/poi_classified.parquet. The rule result is kept in rule_* columns, so the

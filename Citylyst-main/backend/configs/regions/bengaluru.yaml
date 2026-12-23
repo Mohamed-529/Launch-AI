@@ -1,0 +1,30 @@
+# Bengaluru Metropolitan Region. Buffer reaches into Bengaluru Rural and Ramanagara.
+id: bengaluru
+name: Bengaluru
+state: Karnataka
+census_code: "29572"
+zoning_authority: BDA
+zoning_portal_url: https://bdabangalore.org/
+core:
+  - { census_code: "29572", boundary_name: "Bengaluru Urban" }
+buffer_km: 2
+buffer_neighbours:
+  - { census_code: "29583", boundary_name: "Bengaluru Rural" }
+  - { census_code: "29584", boundary_name: "Ramanagara" }
+h3_resolution: 9
+built_up_mask:
+  min_buildings: 3
+  min_population: 20
+map:
+  center: [77.5946, 12.9716]
+  zoom: 11.5
+labor:
+  minimum_wage_inr: 20400
+  year: 2026
+  source: Karnataka Department of Labour (Shops and Commercial Establishments)
+  url: https://karmika.karnataka.gov.in/
+population:
+  total: 13608000
+  year: 2025
+  source: Census of India / MoHFW Population Projections (Bengaluru Urban Agglomeration)
+  url: https://censusindia.gov.in/

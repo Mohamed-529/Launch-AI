@@ -41,19 +41,14 @@ import type { RoomLevel } from "@/lib/ranking";
 import { spotFigures } from "@/lib/spotFigures";
 import { useI18n } from "@/lib/useI18n";
 import { type InspectorTab, useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import type { RecommendationItem } from "@/types/citylyst";
+import type { RecommendationItem } from "@/types/launchgrid";
 import { BreakEvenCalc } from "./BreakEvenCalc";
 import { FieldCalibrationPanel } from "./FieldCalibrationPanel";
 import { OpportunityBreakdown } from "./OpportunityBreakdown";
 import { PermitCard } from "./PermitCard";
 import { ShareSpotButton } from "./ShareSpotButton";
 
-function hereSentence(existing: number, room: RoomLevel, locale: "en" | "id"): string {
-  if (locale === "id") {
-    if (existing === 0) return "Belum ada yang tercatat di sini.";
-    if (room !== "roomier") return `Sudah ada ${existing} usaha di sini.`;
-    return `Baru ada ${existing} usaha di sini.`;
-  }
+function hereSentence(existing: number, room: RoomLevel, _locale: "en" = "en"): string {
   if (existing === 0) return "None operate here.";
   if (room !== "roomier") return `${existing} already operate${existing === 1 ? "s" : ""} here.`;
   return existing === 1 ? "Only 1 operates here." : `Only ${existing} operate here.`;
@@ -85,11 +80,11 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
   const overrides = useWorkspaceStore((s) => s.breakEvenOverrides[spotKey]);
   const serverCal = useWorkspaceStore((s) => s.calibrationResults[spotKey]);
   const allocation = useWorkspaceStore((s) => s.capitalAllocations[spotKey]);
-  const budgetIdr = useWorkspaceStore((s) => s.budgetIdr);
+  const budgetInr = useWorkspaceStore((s) => s.budgetInr);
 
   const [exporting, setExporting] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
-  const { locale, t, bi, bizName } = useI18n();
+  const { locale, t, bizName } = useI18n();
 
   const isSaved = shortlist.some((e) => e.spotKey === spotKey);
   const figures = useMemo(
@@ -169,7 +164,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               type="button"
               onClick={() => toggleShortlist(item)}
               aria-pressed={isSaved}
-              title={isSaved ? bi("Remove from saved list", "Hapus dari tersimpan") : bi("Save spot", "Simpan lokasi")}
+              title={isSaved ? "Remove from saved list" : "Save spot"}
               className={cx(
                 "mono-label inline-flex h-7 items-center gap-1 rounded-bp border px-2 transition-colors",
                 isSaved
@@ -185,7 +180,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               type="button"
               disabled={exporting}
               onClick={() => void handleExportBlueprint()}
-              title={bi("Export printable 30-day plan (PDF)", "Cetak panduan survei & rencana 30 hari (PDF)")}
+              title={"Export printable 30-day plan (PDF)"}
               className="mono-label inline-flex h-7 items-center gap-1 rounded-bp border border-hairline bg-surface px-2 text-ink-2 transition-colors hover:border-strong hover:text-ink disabled:opacity-50"
             >
               <FileText aria-hidden size={11} strokeWidth={1.75} />
@@ -194,7 +189,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
             <button
               type="button"
               onClick={() => selectRecommendation(null)}
-              aria-label={bi("Close details", "Tutup rincian")}
+              aria-label={"Close details"}
               className="-mr-1.5 flex size-7 items-center justify-center rounded-bp text-ink-2 hover:bg-subtle hover:text-ink"
             >
               <X aria-hidden size={16} strokeWidth={1.5} />
@@ -212,24 +207,21 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
             <h2 className="text-[19px] font-semibold leading-tight tracking-tight text-ink">{displayName}</h2>
             <p className="text-[13.5px] text-ink-2">
               {item.area_name}
-              {item.kecamatan && item.kecamatan !== item.area_name ? `, Kec. ${item.kecamatan}` : ""}, {cityMeta().label}
+              {item.zone && item.zone !== item.area_name ? `, Kec. ${item.zone}` : ""}, {cityMeta().label}
             </p>
           </div>
         </div>
 
         <p className="mt-1.5 text-[12px] text-ink-3">
-          {bi("Counts shops within about", "Menghitung usaha dalam sekitar")} {formatDistance(item.catchment_radius_m)}{" "}
-          {bi("(outlined on the map)", "(garis hitam di peta)")} ·{" "}
+          {"Counts shops within about"} {formatDistance(item.catchment_radius_m)}{" "}
+          {"(outlined on the map)"} ·{" "}
           <span className="text-ink-2">{pattern.label}</span>
         </p>
         <p
           className="mt-0.5 text-[11.5px] text-ink-3"
-          title={bi(
-            "Scores describe one H3 resolution-9 hexagon (about 0.1 km², edges ~175 m); the marker is its centre.",
-            "Skor menggambarkan satu heksagon H3 resolusi 9 (sekitar 0,1 km², sisi ±175 m); penanda ada di pusatnya.",
-          )}
+          title={"Scores describe one H3 resolution-9 hexagon (about 0.1 km², edges ~175 m); the marker is its centre."}
         >
-          {bi("Marker = centre of a ~0.1 km² hexagon", "Penanda = pusat heksagon ±0,1 km²")} ·{" "}
+          {"Marker = centre of a ~0.1 km² hexagon"} ·{" "}
           <span className="font-mono">
             {item.centroid[1].toFixed(4)}, {item.centroid[0].toFixed(4)}
           </span>
@@ -238,7 +230,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
         {/* 4 guided chapter tabs */}
         <div
           role="tablist"
-          aria-label={bi("Location detail sections", "Bagian rincian lokasi")}
+          aria-label={"Location detail sections"}
           className="mt-2.5 grid grid-cols-4 gap-1 rounded-bp border border-hairline bg-canvas p-0.5"
         >
           {tabs.map((tab) => {
@@ -268,7 +260,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
         {inspectorTab === "overview" && (
           <>
             {/* Dual scores + fit & confidence */}
-            <section aria-label={bi("Scores", "Skor utama")}>
+            <section aria-label={"Scores"}>
               <DualScoreMeters figures={figures} density={item.scores.density} businessLabel={noun} locale={locale} />
               <div className="mt-3 space-y-2 border border-hairline bg-canvas/60 p-2.5">
                 <div>
@@ -293,14 +285,14 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
             <OpportunityBreakdown item={item} figures={figures} businessLabel={noun} />
 
             {/* Why here: similar neighborhoods */}
-            <section aria-label={bi("Why this area?", "Kenapa area ini?")}>
-              <SectionHeading title={bi("Compared with similar areas", "Dibanding area yang mirip")} />
+            <section aria-label={"Why this area?"}>
+              <SectionHeading title={"Compared with similar areas"} />
               <p className="mt-2 text-[13px] leading-relaxed text-ink">
-                {bi("This neighborhood resembles ", "Area ini mirip dengan ")}
+                {"This neighborhood resembles "}
                 <span className="font-mono font-medium">{item.comparable_areas.peer_count}</span>{" "}
-                {bi("other areas that average ", "lingkungan lain yang rata-rata punya ")}
+                {"other areas that average "}
                 <span className="font-mono font-medium">{formatDecimal(item.comparable_areas.peer_avg_existing)}</span>{" "}
-                {bi(`${noun} shops. `, `usaha ${noun}. `)}
+                {`${noun} shops. `}
                 {hereSentence(figures.existing, figures.room, locale)}
               </p>
               <div className="mt-2 border border-hairline bg-surface px-2 pb-1.5 pt-2">
@@ -315,8 +307,8 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               {spread && rankBasis !== "mean" && (
                 <p className="mt-1.5 text-[11.5px] text-ink-2">
                   {rankBasis === "conservative"
-                    ? bi("Because you prefer low risk, the comparison uses the quieter quarter of these areas:", "Karena kamu pilih risiko rendah, pembandingnya seperempat area yang paling sepi:")
-                    : bi("With balanced risk, the comparison uses the middle one of these areas:", "Dengan risiko seimbang, pembandingnya area yang di tengah:")}{" "}
+                    ? "Because you prefer low risk, the comparison uses the quieter quarter of these areas:"
+                    : "With balanced risk, the comparison uses the middle one of these areas:"}{" "}
                   <span className="font-mono text-ink">
                     {formatDecimal(rankBasis === "conservative" ? spread.q25 : spread.median)}
                   </span>
@@ -339,7 +331,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               {item.comparable_areas.top_factors.length > 0 && (
                 <div className="mt-3">
                   <p className="mono-label text-ink-3">
-                    {bi("What drives demand here", "Faktor pendorong permintaan di sini")}
+                    {"What drives demand here"}
                   </p>
                   <ul className="mt-1.5 space-y-1.5">
                     {item.comparable_areas.top_factors.map((factor) => {
@@ -354,10 +346,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
                           </div>
                           {factor.factor === BUSY_AREA_FACTOR && (
                             <p className="mt-0.5 text-[11px] leading-snug text-ink-3">
-                              {bi(
-                                "These places mark a busy central area; they are not this business's customers.",
-                                "Tempat-tempat ini menandai kawasan pusat yang ramai, bukan pelanggan usaha ini.",
-                              )}
+                              {"These places mark a busy central area; they are not this business's customers."}
                             </p>
                           )}
                           <div className="mt-0.5 flex items-center gap-2">
@@ -377,12 +366,12 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
             </section>
 
             {/* Risks & reality check */}
-            <section aria-label={bi("Things to watch out for", "Hal yang perlu diperhatikan")}>
-              <SectionHeading title={bi("Things to watch out for", "Hal yang perlu diperhatikan")} />
+            <section aria-label={"Things to watch out for"}>
+              <SectionHeading title={"Things to watch out for"} />
               <div className="mt-2 border-l-2 border-signal bg-signal-soft/60 py-2.5 pl-3 pr-2.5">
                 <p className="text-[13.5px] font-semibold text-ink">
-                  {bi("Before you ", "Sebelum ")}
-                  <HumanUnderline>{bi("sign a lease", "tanda tangan sewa")}</HumanUnderline>
+                  {"Before you "}
+                  <HumanUnderline>{"sign a lease"}</HumanUnderline>
                 </p>
                 <ul className="mt-2 space-y-1.5">
                   {item.risks.map((risk) => (
@@ -393,10 +382,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
                   ))}
                 </ul>
                 <p className="mt-2.5 border-t border-signal/30 pt-2 text-[11.5px] leading-snug text-ink-2">
-                  {bi(
-                    "Citylyst is a research aid — not financial, investment, or legal advice.",
-                    "Citylyst adalah alat bantu riset lokasi — bukan nasihat keuangan atau hukum.",
-                  )}
+                  {"LaunchGrid is a research aid — not financial, investment, or legal advice."}
                 </p>
               </div>
             </section>
@@ -407,7 +393,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               className="w-full justify-between"
               onClick={() => setInspectorTab("finance")}
             >
-              <span>{bi("Next: Check daily customers & budget", "Lanjut: Cek target pelanggan & modal")}</span>
+              <span>{"Next: Check daily customers & budget"}</span>
               <ArrowRight aria-hidden size={15} strokeWidth={1.75} />
             </Button>
           </>
@@ -421,7 +407,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               catchmentRadiusM={item.catchment_radius_m}
               spotKey={spotKey}
               businessId={item.business_id}
-              budgetIdr={budgetIdr}
+              budgetInr={budgetInr}
             />
 
             <Button
@@ -430,7 +416,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               className="w-full justify-between"
               onClick={() => setInspectorTab("permits")}
             >
-              <span>{bi("Next: Check permits & zoning", "Lanjut: Cek perizinan & zonasi")}</span>
+              <span>{"Next: Check permits & zoning"}</span>
               <ArrowRight aria-hidden size={15} strokeWidth={1.75} />
             </Button>
           </>
@@ -444,7 +430,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
             <div className="border-t border-hairline pt-4">
               <label htmlFor={compareId} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
                 <GitCompareArrows aria-hidden size={13} strokeWidth={1.75} className="text-blueprint" />
-                {bi("Compare with another result", "Bandingkan dengan lokasi lain")}
+                {"Compare with another result"}
               </label>
               <select
                 id={compareId}
@@ -458,8 +444,8 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               >
                 <option value="" disabled>
                   {others.length === 0
-                    ? bi("No other results to compare", "Belum ada hasil lain untuk dibandingkan")
-                    : bi("Choose a location…", "Pilih lokasi pembanding…")}
+                    ? "No other results to compare"
+                    : "Choose a location…"}
                 </option>
                 {others.map((other) => (
                   <option key={other.id} value={other.id}>
@@ -478,7 +464,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
                 className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
               >
                 <span className="text-[12.5px] font-medium text-ink">
-                  {bi("Data sources & technical info", "Sumber data & informasi teknis")}
+                  {"Data sources & technical info"}
                 </span>
                 <ChevronDown
                   aria-hidden
@@ -515,14 +501,11 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
                     ))}
                   </ul>
                   <p className="mt-2 font-mono text-[10.5px] text-ink-3">
-                    {bi("Map cell ID (H3, the hexagon grid of the map):", "ID sel peta (H3, kisi segi enam di peta):")} {item.h3_index}
+                    {"Map cell ID (H3, the hexagon grid of the map):"} {item.h3_index}
                   </p>
                   {IS_FIXTURE && (
                     <p className="mt-1.5 text-[11.5px] leading-snug text-warn-text">
-                      {bi(
-                        "Sample mode: these are the open sources used in live mode; the numbers here are illustrative.",
-                        "Mode contoh: ini sumber terbuka yang dipakai di mode live; angka di sini hanya ilustrasi.",
-                      )}
+                      {"Sample mode: these are the open sources used in live mode; the numbers here are illustrative."}
                     </p>
                   )}
                 </div>
@@ -535,7 +518,7 @@ export function InspectorDrawer({ item }: { item: RecommendationItem }) {
               className="w-full justify-between"
               onClick={() => setInspectorTab("verify")}
             >
-              <span>{bi("Next: Verify this spot on the ground", "Lanjut: Cek langsung di lapangan")}</span>
+              <span>{"Next: Verify this spot on the ground"}</span>
               <ArrowRight aria-hidden size={15} strokeWidth={1.75} />
             </Button>
           </>

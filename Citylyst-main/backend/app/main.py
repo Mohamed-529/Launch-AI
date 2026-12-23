@@ -54,7 +54,7 @@ def _log_to_console() -> None:
 
     uvicorn sets up only its own loggers, so without a handler here everything below WARNING is dropped.
     """
-    logger = logging.getLogger("citylyst")
+    logger = logging.getLogger("launchgrid")
     if logger.handlers:  # a reload or a second import
         return
     handler = logging.StreamHandler()
@@ -66,9 +66,9 @@ def _log_to_console() -> None:
 _log_to_console()
 
 app = FastAPI(
-    title="Citylyst API",
+    title="LaunchGrid API",
     version="0.3.0",
-    description="Spatial scoring engine and agent for Citylyst. Numbers come from the offline pipeline; "
+    description="Spatial scoring engine and agent for LaunchGrid. Numbers come from the offline pipeline; "
     "the agent narrates them with an LLM (OpenAI and DeepSeek in turn, OpenRouter as fallback) whose numbers "
     "are checked against the tool outputs, or with template text when no LLM is available.",
 )
@@ -199,7 +199,7 @@ def anchors(city_id: str) -> list[dict]:
 
 @app.get("/cities/{city_id}/search", response_model=list[SearchPlaceResult])
 def search_places(city_id: str, q: str = Query(default=""), limit: int = Query(default=8, ge=1, le=20)) -> list[dict]:
-    """Fast local search over districts, kelurahan, kecamatan, campuses, markets, malls, and transit stations."""
+    """Fast local search over districts, ward, zone, campuses, markets, malls, and transit stations."""
     region = _region(city_id)
     return _jsonable(engine.search_places(region, query=q, limit=limit))
 
@@ -214,7 +214,7 @@ def compare_cities_endpoint(body: CompareCitiesRequest) -> dict:
         any_region = next(iter(regions.values()))
         _business(any_region, body.business_id)
     return _jsonable(
-        engine.compare_cities(regions, body.business_id, body.budget_idr, body.profile, city_ids=body.cities)
+        engine.compare_cities(regions, body.business_id, body.budget_inr, body.profile, city_ids=body.cities)
     )
 
 
@@ -264,10 +264,10 @@ def competitors(city_id: str, business: str = Query(...)) -> list[dict]:
 def dossier(city_id: str, body: DossierRequest) -> dict | None:
     region = _region(city_id)
     _business(region, body.business_id)
-    item = engine.build_item(region, body.business_id, body.h3_index, body.budget_idr, body.profile, home=body.home)
+    item = engine.build_item(region, body.business_id, body.h3_index, body.budget_inr, body.profile, home=body.home)
     if item is not None:  # a spot opened from the map or a shared link explains its index like a ranked one
         item["scores"]["opportunity"] = engine.opportunity_for_item(
-            region, item, body.budget_idr, body.profile, engine.ranking_basis(body.profile)
+            region, item, body.budget_inr, body.profile, engine.ranking_basis(body.profile)
         )
     return item
 
@@ -276,7 +276,7 @@ def dossier(city_id: str, body: DossierRequest) -> dict | None:
 def compare(city_id: str, body: CompareRequest) -> dict:
     region = _region(city_id)
     _business(region, body.business_id)
-    result = engine.compare(region, body.business_id, body.h3_a, body.h3_b, body.budget_idr, body.profile)
+    result = engine.compare(region, body.business_id, body.h3_a, body.h3_b, body.budget_inr, body.profile)
     if result is None:
         raise HTTPException(404, "One of the cells is not scored for this business type.")
     return _jsonable(result)
@@ -287,7 +287,7 @@ def field_context(city_id: str, body: SpotFieldContextRequest) -> dict:
     region = _region(city_id)
     _business(region, body.business_id)
     ctx = engine.build_field_context(
-        region, body.business_id, body.h3_index, body.budget_idr, body.profile, home=body.home
+        region, body.business_id, body.h3_index, body.budget_inr, body.profile, home=body.home
     )
     if ctx is None:
         raise HTTPException(404, "This cell is not scored for this business type.")
@@ -302,7 +302,7 @@ async def calibrate(city_id: str, body: CalibrateRequest, request: Request) -> d
         region,
         body.business_id,
         body.h3_index,
-        body.budget_idr,
+        body.budget_inr,
         body.profile,
         body.findings,
         overrides=body.break_even_overrides,
@@ -321,12 +321,12 @@ def business_plan(city_id: str, body: BusinessPlanRequest) -> dict:
     arithmetic the chat's business_plan tool uses, so the document and the discussion agree."""
     region = _region(city_id)
     _business(region, body.business_id)
-    item = engine.build_item(region, body.business_id, body.h3_index, body.budget_idr, body.profile, home=body.home)
+    item = engine.build_item(region, body.business_id, body.h3_index, body.budget_inr, body.profile, home=body.home)
     if item is None:
         raise HTTPException(404, "This cell is not scored for this business type.")
     overrides = body.overrides.model_dump(exclude_none=True) if body.overrides else None
     nearest = engine.nearest_competitors(region, item["business_id"], item["h3_index"], item["catchment_radius_m"])
-    return _jsonable(plan.business_plan(region, item, body.budget_idr, body.profile, overrides or None, nearest))
+    return _jsonable(plan.business_plan(region, item, body.budget_inr, body.profile, overrides or None, nearest))
 
 
 @app.post("/agent/revise-document")

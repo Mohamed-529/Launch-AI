@@ -7,7 +7,7 @@
  * one can be told apart and clicked.
  */
 
-import type { LngLat } from "@/types/citylyst";
+import type { LngLat } from "@/types/launchgrid";
 
 /** MapLibre's world is 512 px wide at zoom 0. */
 const WORLD_PX = 512;

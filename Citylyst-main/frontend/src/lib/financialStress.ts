@@ -1,5 +1,5 @@
 import { monthlyCosts, requiredCustomers, type BreakEvenInputs } from "./breakEven.ts";
-import type { CapitalAllocationOverrides } from "@/types/citylyst";
+import type { CapitalAllocationOverrides } from "@/types/launchgrid";
 
 export type RunwayStatus = "healthy" | "tight" | "underfunded";
 
@@ -11,18 +11,18 @@ export interface StressScenarioRow {
   customersPerDay: number;
   deltaPerDay: number;
   sharePct: number;
-  monthlyBurnIdr: number;
+  monthlyBurnInr: number;
 }
 
 export interface CapitalAllocationReport {
-  totalCapitalIdr: number;
-  leaseDepositIdr: number;
-  equipmentFitoutIdr: number;
-  initialStockIdr: number;
-  upfrontTotalIdr: number;
-  workingCapitalIdr: number;
+  totalCapitalInr: number;
+  leaseDepositInr: number;
+  equipmentFitoutInr: number;
+  initialStockInr: number;
+  upfrontTotalInr: number;
+  workingCapitalInr: number;
   /** RESERVE_MONTHS of fixed costs: what the label "3-month reserve" says it is. */
-  recommendedBufferIdr: number;
+  recommendedBufferInr: number;
   runwayMonths: number;
   status: RunwayStatus;
   statusHeadline: string;
@@ -30,19 +30,19 @@ export interface CapitalAllocationReport {
 }
 
 export interface FinancialStressReport {
-  monthlyOperatingBurnIdr: number;
-  rampShortfall3MoIdr: number;
+  monthlyOperatingBurnInr: number;
+  rampShortfall3MoInr: number;
   scenarios: StressScenarioRow[];
   allocation: CapitalAllocationReport;
 }
 
 // Half a million: the lines are printed with one decimal in millions, and finer steps made them add up to 0.1 too much.
-const STEP_IDR = 500_000;
+const STEP_INR = 10_000;
 /** Months of fixed costs a new business is advised to keep in cash. */
 export const RESERVE_MONTHS = 3;
 
 function snap(value: number): number {
-  return Math.max(0, Math.round(value / STEP_IDR) * STEP_IDR);
+  return Math.max(0, Math.round(value / STEP_INR) * STEP_INR);
 }
 
 /** Category-aware default CapEx split (all marked ASSUMPTION and user-editable). */
@@ -68,18 +68,18 @@ const CATEGORY_SPLIT: Record<string, { equip: number; stock: number }> = {
 
 export function defaultCapitalAllocation(
   businessId: string,
-  initialCapitalIdr: number,
-  monthlyRentIdr: number,
+  initialCapitalInr: number,
+  monthlyRentInr: number,
 ): Required<CapitalAllocationOverrides> {
   const split = CATEGORY_SPLIT[businessId] ?? { equip: 0.36, stock: 0.18 };
-  // Typical Indonesian shophouse lease asks 6–12 months upfront; cap default at 28% of capital so buffer stays visible.
-  const lease = monthlyRentIdr <= 0 ? 0 : snap(Math.min(monthlyRentIdr * 6, initialCapitalIdr * 0.28));
-  const equip = snap(initialCapitalIdr * split.equip);
-  const stock = snap(initialCapitalIdr * split.stock);
+  // Typical Indian shophouse lease asks 6–12 months upfront; cap default at 28% of capital so buffer stays visible.
+  const lease = monthlyRentInr <= 0 ? 0 : snap(Math.min(monthlyRentInr * 6, initialCapitalInr * 0.28));
+  const equip = snap(initialCapitalInr * split.equip);
+  const stock = snap(initialCapitalInr * split.stock);
   return {
-    lease_deposit_idr: lease,
-    equipment_fitout_idr: equip,
-    initial_stock_idr: stock,
+    lease_deposit_inr: lease,
+    equipment_fitout_inr: equip,
+    initial_stock_inr: stock,
   };
 }
 
@@ -99,10 +99,10 @@ export function computeFinancialStress(
 
   // Scenario 2: +25% on the rent. In their own premises there is no rent to raise, so utilities and
   // supplies go up instead: a test that can only answer "nothing changes" tells nobody anything.
-  const paysRent = inputs.monthly_rent_idr > 0;
+  const paysRent = inputs.monthly_rent_inr > 0;
   const shocked: BreakEvenInputs = paysRent
-    ? { ...inputs, monthly_rent_idr: Math.round(inputs.monthly_rent_idr * 1.25) }
-    : { ...inputs, other_monthly_costs_idr: Math.round(inputs.other_monthly_costs_idr * 1.25) };
+    ? { ...inputs, monthly_rent_inr: Math.round(inputs.monthly_rent_inr * 1.25) }
+    : { ...inputs, other_monthly_costs_inr: Math.round(inputs.other_monthly_costs_inr * 1.25) };
   const shockBurn = monthlyCosts(shocked);
   const shockRes = requiredCustomers(shocked);
   const shockPerDay = Math.ceil(shockRes.perDay);
@@ -114,7 +114,7 @@ export function computeFinancialStress(
   const remainingMonths = Math.max(3, inputs.payback_months - 3);
   const catchUpRes = requiredCustomers({
     ...inputs,
-    initial_capital_idr: inputs.initial_capital_idr + rampShortfall3Mo,
+    initial_capital_inr: inputs.initial_capital_inr + rampShortfall3Mo,
     payback_months: remainingMonths,
   });
   const catchUpPerDay = Math.ceil(catchUpRes.perDay);
@@ -127,7 +127,7 @@ export function computeFinancialStress(
       customersPerDay: basePerDay,
       deltaPerDay: 0,
       sharePct: baseRes.sharePct,
-      monthlyBurnIdr: baseBurn,
+      monthlyBurnInr: baseBurn,
     },
     {
       id: paysRent ? "rent_shock" : "cost_shock",
@@ -138,7 +138,7 @@ export function computeFinancialStress(
       customersPerDay: shockPerDay,
       deltaPerDay: shockPerDay - basePerDay,
       sharePct: shockRes.sharePct,
-      monthlyBurnIdr: shockBurn,
+      monthlyBurnInr: shockBurn,
     },
     {
       id: "slow_ramp",
@@ -147,33 +147,33 @@ export function computeFinancialStress(
       customersPerDay: catchUpPerDay,
       deltaPerDay: catchUpPerDay - basePerDay,
       sharePct: catchUpRes.sharePct,
-      monthlyBurnIdr: baseBurn,
+      monthlyBurnInr: baseBurn,
     },
   ];
 
-  const defaults = defaultCapitalAllocation(businessId, inputs.initial_capital_idr, inputs.monthly_rent_idr);
-  const leaseDepositIdr = allocationOverrides?.lease_deposit_idr ?? defaults.lease_deposit_idr;
-  const equipmentFitoutIdr = allocationOverrides?.equipment_fitout_idr ?? defaults.equipment_fitout_idr;
-  const initialStockIdr = allocationOverrides?.initial_stock_idr ?? defaults.initial_stock_idr;
-  const upfrontTotalIdr = leaseDepositIdr + equipmentFitoutIdr + initialStockIdr;
-  const workingCapitalIdr = inputs.initial_capital_idr - upfrontTotalIdr;
-  const recommendedBufferIdr = Math.round(baseBurn * RESERVE_MONTHS);
+  const defaults = defaultCapitalAllocation(businessId, inputs.initial_capital_inr, inputs.monthly_rent_inr);
+  const leaseDepositInr = allocationOverrides?.lease_deposit_inr ?? defaults.lease_deposit_inr;
+  const equipmentFitoutInr = allocationOverrides?.equipment_fitout_inr ?? defaults.equipment_fitout_inr;
+  const initialStockInr = allocationOverrides?.initial_stock_inr ?? defaults.initial_stock_inr;
+  const upfrontTotalInr = leaseDepositInr + equipmentFitoutInr + initialStockInr;
+  const workingCapitalInr = inputs.initial_capital_inr - upfrontTotalInr;
+  const recommendedBufferInr = Math.round(baseBurn * RESERVE_MONTHS);
   const runwayMonths =
-    baseBurn > 0 ? Number((Math.max(0, workingCapitalIdr) / baseBurn).toFixed(1)) : 12;
+    baseBurn > 0 ? Number((Math.max(0, workingCapitalInr) / baseBurn).toFixed(1)) : 12;
 
   let status: RunwayStatus;
   let statusHeadline: string;
   let statusDetail: string;
 
-  if (workingCapitalIdr < 0) {
+  if (workingCapitalInr < 0) {
     status = "underfunded";
     statusHeadline = "Upfront setup exceeds your starting capital";
     statusDetail = "Trim fit-out, lease deposit, or initial stock so you do not open with zero cash buffer.";
-  } else if (baseBurn > 0 && workingCapitalIdr < baseBurn) {
+  } else if (baseBurn > 0 && workingCapitalInr < baseBurn) {
     status = "underfunded";
     statusHeadline = "Less than 1 month of cash runway left";
     statusDetail = "A slow first month could drain your working capital before repeat customers build up.";
-  } else if (workingCapitalIdr < recommendedBufferIdr) {
+  } else if (workingCapitalInr < recommendedBufferInr) {
     status = "tight";
     statusHeadline = "Tight launch buffer: under 3 months of fixed costs";
     statusDetail = "Covers the setup, but keep extra savings or spend less on equipment to survive a quiet opening.";
@@ -184,17 +184,17 @@ export function computeFinancialStress(
   }
 
   return {
-    monthlyOperatingBurnIdr: baseBurn,
-    rampShortfall3MoIdr: rampShortfall3Mo,
+    monthlyOperatingBurnInr: baseBurn,
+    rampShortfall3MoInr: rampShortfall3Mo,
     scenarios,
     allocation: {
-      totalCapitalIdr: inputs.initial_capital_idr,
-      leaseDepositIdr,
-      equipmentFitoutIdr,
-      initialStockIdr,
-      upfrontTotalIdr,
-      workingCapitalIdr,
-      recommendedBufferIdr,
+      totalCapitalInr: inputs.initial_capital_inr,
+      leaseDepositInr,
+      equipmentFitoutInr,
+      initialStockInr,
+      upfrontTotalInr,
+      workingCapitalInr,
+      recommendedBufferInr,
       runwayMonths,
       status,
       statusHeadline,

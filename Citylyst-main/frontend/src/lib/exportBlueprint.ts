@@ -16,7 +16,7 @@ import type {
   RankingBasis,
   RecommendationItem,
   SpotFieldContext,
-} from "@/types/citylyst";
+} from "@/types/launchgrid";
 
 /**
  * Packages everything known about a spot (scores, customized break-even sliders,
@@ -41,7 +41,7 @@ export async function prepareBlueprintUrl(
       fieldContext = await api.fieldContext({
         h3_index: item.h3_index,
         business_id: item.business_id,
-        budget_idr: store.budgetIdr,
+        budget_inr: store.budgetInr,
         profile: store.profile,
         home: store.home ?? undefined,
       });
@@ -67,22 +67,20 @@ export async function prepareBlueprintUrl(
       const prev =
         i > 0 && msgs[i - 1].role === "user"
           ? msgs[i - 1].text
-          : store.locale === "id"
-            ? "Catatan penasihat"
-            : "Advisor note";
+          : "Advisor note";
       takeaways.push({ question: prev, answer: m.text, origin: m.origin });
     }
   }
 
   // The plan figures come from the same endpoint arithmetic as the chat's business_plan tool, starting
   // from the person's sliders and any field-verified rent, so the document and the discussion agree.
-  const planOverrides = { ...planOverridesFrom(overrides, findings?.actual_monthly_rent_idr), ...opts?.planOverrides };
+  const planOverrides = { ...planOverridesFrom(overrides, findings?.actual_monthly_rent_inr), ...opts?.planOverrides };
   let plan: BusinessPlan | null = null;
   try {
     plan = await api.businessPlan(city, {
       h3_index: item.h3_index,
       business_id: item.business_id,
-      budget_idr: store.budgetIdr,
+      budget_inr: store.budgetInr,
       profile: store.profile,
       home: store.home ?? undefined,
       overrides: planOverrides,
@@ -106,7 +104,7 @@ export async function prepareBlueprintUrl(
     fieldFindings: findings ?? null,
     calibration,
     discussionTakeaways: takeaways.slice(-4),
-    budgetIdr: store.budgetIdr,
+    budgetInr: store.budgetInr,
     profile: store.profile,
     home: store.home ?? null,
     plan,
@@ -135,7 +133,7 @@ export async function prepareBlueprintForPlan(plan: BusinessPlan): Promise<strin
       item = await api.dossier({
         h3_index: plan.h3_index,
         business_id: plan.business_id,
-        budget_idr: store.budgetIdr,
+        budget_inr: store.budgetInr,
         profile: store.profile,
         home: store.home ?? undefined,
       });

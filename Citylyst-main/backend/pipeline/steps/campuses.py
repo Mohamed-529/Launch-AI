@@ -2,12 +2,12 @@
 
 Writes two related tables under configs/manual/ (shared by all regions):
 
-  higher_education_institutions.csv   one row per institution (key: institution_id; PDDikti code to fill)
+  higher_education_institutions.csv   one row per institution (key: institution_id; AISHE code to fill)
   campus_locations.csv                one row per physical campus (institution_id → institutions)
 
 Candidates come from the campus anchors (OSM + Overture). They are not complete and not authoritative:
-PDDikti is. The step only ever *adds* candidate rows; values you typed are never overwritten, so it is
-safe to rerun after new data arrives. Student counts in PDDikti are per institution (all campuses and
+AISHE is. The step only ever *adds* candidate rows; values you typed are never overwritten, so it is
+safe to rerun after new data arrives. Student counts in AISHE are per institution (all campuses and
 cities together), so each campus row carries its own `students_at_campus` or `students_share_pct`.
 """
 
@@ -29,7 +29,7 @@ INSTITUTIONS = MANUAL / "higher_education_institutions.csv"
 CAMPUSES = MANUAL / "campus_locations.csv"
 
 INSTITUTION_COLUMNS = [
-    "institution_id", "name", "short_name", "pddikti_code", "institution_type", "ownership",
+    "institution_id", "name", "short_name", "aishe_code", "institution_type", "ownership",
     "students_total", "students_period", "lecturers_total", "accreditation", "website",
     "source_url", "verified", "note",
 ]  # fmt: skip
@@ -39,39 +39,38 @@ CAMPUS_COLUMNS = [
     "verified", "note",
 ]  # fmt: skip
 
-# Where an institution name starts. The *last* occurrence is used, so "Fakultas Peternakan Universitas X"
-# and the mislabelled "Universitas Peternakan Universitas X" both resolve to "Universitas X".
+# Where an institution name starts. The *last* occurrence is used, so "School of Engineering, Anna University"
+# resolves to "Anna University".
 INSTITUTION_WORD = re.compile(
-    r"\b(universitas|institut|politeknik|poltekkes|sekolah tinggi|akademi|stiki|stt|it ?telkom)\b"
+    r"\b(university|institute|polytechnic|college|academy|iit|iim|nit|iiit|iisc)\b"
 )
-# Official abbreviations expanded before grouping, so "STIE Perbanas" and "Sekolah Tinggi Ilmu Ekonomi
-# Perbanas" meet. STT is left alone: it can mean Teknik, Teknologi or Teologi.
+# Official Indian higher-education abbreviations expanded before grouping.
 ABBREVIATIONS = {
-    "univ": "universitas",
-    "uin": "universitas islam negeri",
-    "iain": "institut agama islam negeri",
-    "stie": "sekolah tinggi ilmu ekonomi",
-    "stikes": "sekolah tinggi ilmu kesehatan",
-    "stkip": "sekolah tinggi keguruan dan ilmu pendidikan",
-    "stmik": "sekolah tinggi manajemen informatika dan komputer",
-    "stai": "sekolah tinggi agama islam",
-    "ikip": "institut keguruan dan ilmu pendidikan",
+    "univ": "university",
+    "inst": "institute",
+    "iit": "indian institute of technology",
+    "iim": "indian institute of management",
+    "nit": "national institute of technology",
+    "iiit": "international institute of information technology",
+    "iisc": "indian institute of science",
+    "du": "university of delhi",
+    "jnu": "jawaharlal nehru university",
+    "uoh": "university of hyderabad",
+    "ou": "osmania university",
 }
-ENGLISH = re.compile(r"\b(university|institute|polytechnic)\b")
+ENGLISH = re.compile(r"\b(university|institute|polytechnic|college)\b")
 DEPARTMENT_WORDS = {
-    "software", "engineering", "faculty", "fakultas", "school", "department", "departemen", "jurusan", "prodi",
-    "program", "lab", "laboratory", "gedung", "building", "kampus", "campus", "informatics", "business",
+    "software", "engineering", "faculty", "school", "department", "centre", "center",
+    "program", "lab", "laboratory", "block", "building", "campus", "informatics", "business",
     "science", "medicine", "law", "economics", "psychology", "nursing", "dentistry", "pharmacy", "graduate",
     "postgraduate", "the", "of", "and",
 }  # fmt: skip
-TRAILING_NOISE = re.compile(r"\s+(kampus|campus|gedung|building|lantai|gkb)\s+[a-z0-9]+.*$|\s+-\s+.*$")
-# Language courses, tutoring franchises, kindergartens, boarding schools and corporate academies use words
-# such as "institute" or "akademi" but are not higher-education institutions.
+TRAILING_NOISE = re.compile(r"\s+(campus|block|building|floor|wing)\s+[a-z0-9]+.*$|\s+-\s+.*$")
+# Coaching centres, preschools, music schools, and corporate training centres are not higher-education institutions.
 NOT_HIGHER_EDUCATION = re.compile(
-    r"\b(kumon|english|british|kursus|course|tk|kb|paud|pondok pesantren|corporate university|motivation|"
-    r"beauty institute|fashion institute|music|yamaha|balai besar|badan kendali|badan usaha|bem|pmb|ruang|"
-    r"gerbang|neuroscience|teacher institute|wisdom institute|ikaido|dna institute|sages institute|"
-    r"raffles institute|pr institute|dian institute|adi gunawan|boston institute|pacific international)\b"
+    r"\b(kumon|spoken english|british council|preschool|kindergarten|play school|corporate university|"
+    r"beauty institute|fashion institute|music academy|civic hall|control board|enterprise board|"
+    r"coaching institute|tuition centre|test prep)\b"
 )
 
 
@@ -91,9 +90,9 @@ def _alias_config() -> tuple[dict[str, str], set[str]]:
 def institution_key(name: str, aliases: dict[str, str]) -> str:
     """Best-effort institution name from a campus or faculty label, normalised for grouping.
 
-    Order: an acronym or alias anywhere in the label wins ("Fakultas Kedokteran Unair" → Universitas
-    Airlangga); otherwise the text from the *last* Indonesian institution word ("Fakultas Peternakan
-    Universitas X" → Universitas X), or "<Name> University" for English labels; finally building and floor
+    Order: an acronym or alias anywhere in the label wins ("CEG Guindy" → Anna University);
+    otherwise the text from the *last* institution word ("School of Engineering Anna University" →
+    Anna University), or "<Name> University" for English labels; finally building and floor
     suffixes are dropped.
     """
     text = _expand(name)
@@ -124,10 +123,10 @@ def institution_key(name: str, aliases: dict[str, str]) -> str:
 def _resolve_keys(keys: pd.Series, known: set[str]) -> pd.Series:
     """Unify key variants across all regions.
 
-    1. Trailing words are dropped when the shorter key is also known ("universitas brawijaya malang" →
-       "universitas brawijaya"); at least two words remain, so "universitas surabaya" stays as it is.
-    2. Near-identical spellings merge into the more common one ("muhhamadiyah" → "muhammadiyah",
-       "wisnu wardhana" → "wisnuwardhana"): ratio ≥ 93 on the space-free string.
+    1. Trailing words are dropped when the shorter key is also known ("anna university chennai" →
+       "anna university"); at least two words remain, so "university of hyderabad" stays as it is.
+    2. Near-identical spellings merge into the more common one ("vishwakarma" → "viswakarma"):
+       ratio ≥ 93 on the space-free string.
     """
     counts = keys.value_counts()
     pool = set(keys) | known
@@ -150,9 +149,9 @@ def _resolve_keys(keys: pd.Series, known: set[str]) -> pd.Series:
 
 
 def _attribute_faculties(campus: pd.DataFrame) -> pd.DataFrame:
-    """Faculty buildings named without their institution ("Fakultas Pertanian") join the nearest campus
-    of at least 5 ha within 700 m; the rest cannot be attributed and are dropped."""
-    orphan = campus["key"].str.match(r"^(fakultas|faculty|program|prodi|pasca)\b")
+    """Department or faculty buildings named without their institution ("Faculty of Engineering") join
+    the nearest campus of at least 5 ha within 700 m; the rest cannot be attributed and are dropped."""
+    orphan = campus["key"].str.match(r"^(faculty|department|school of|centre for|center for|postgraduate)\b")
     anchors = campus[~orphan & (campus["area_m2"].fillna(0) >= 50_000)]
     if not orphan.any() or anchors.empty:
         return campus[~orphan]
@@ -167,12 +166,11 @@ def _attribute_faculties(campus: pd.DataFrame) -> pd.DataFrame:
 
 def _institution_type(key: str) -> str:
     for pattern, kind in (
-        (r"^universitas|university", "universitas"),
-        (r"^institut|institute|it ?telkom", "institut"),
-        (r"^politeknik|^poltekkes|polytechnic", "politeknik"),
-        (r"^akademi komunitas", "akademi_komunitas"),
-        (r"^akademi|academy", "akademi"),
-        (r"^sekolah tinggi|^stiki|^stt|^seminari", "sekolah_tinggi"),
+        (r"university", "university"),
+        (r"institute", "institute"),
+        (r"polytechnic", "polytechnic"),
+        (r"college", "college"),
+        (r"academy", "academy"),
     ):
         if re.search(pattern, key):
             return kind
@@ -180,10 +178,8 @@ def _institution_type(key: str) -> str:
 
 
 def _ownership(key: str) -> str:
-    if re.search(r"\bnegeri\b|^uin|^iain|sepuluh nopember|airlangga|brawijaya", key):
-        return "negeri"
-    if re.search(r"^poltekkes|kemenkes|angkatan laut|kedinasan|pelayaran|penerbangan", key):
-        return "kedinasan"
+    if re.search(r"indian institute|national institute|anna university|university of delhi|jawaharlal nehru|osmania|university of hyderabad|government", key):
+        return "public"
     return ""
 
 
@@ -205,7 +201,7 @@ def _merge(path, columns, new: pd.DataFrame, key: str) -> tuple[pd.DataFrame, in
 
 def _campus_anchors() -> pd.DataFrame:
     """Campus anchors of every region built so far: grouping must see all regions at once, otherwise a
-    stray "Universitas Brawijaya Malang" point inside Surabaya would become its own institution."""
+    stray "Anna University Chennai" satellite point inside Bengaluru would become its own institution."""
     frames = []
     for path in sorted((DATA_DIR / "interim").glob("*/anchors.parquet")):
         anchors = pd.read_parquet(path)
@@ -241,13 +237,13 @@ def run(region: Region) -> None:
     institutions["institution_type"] = institutions["key"].map(_institution_type)
     institutions["ownership"] = institutions["key"].map(_ownership)
     institutions["verified"] = "false"
-    institutions["note"] = "candidate from OSM/Overture; verify name and code in PDDikti"
+    institutions["note"] = "candidate from OSM/Overture; verify name and code in AISHE"
     for column in INSTITUTION_COLUMNS:
         if column not in institutions:
             institutions[column] = ""
 
     campus["institution_id"] = campus["key"].map(_slug)
-    # "<region>:<source ref>", e.g. "surabaya:w194591959" (OSM way) — stable across pipeline reruns.
+    # "<region>:<source ref>", e.g. "chennai:w194591959" (OSM way) — stable across pipeline reruns.
     campus["campus_id"] = campus["region_id"] + ":" + campus["id"].astype(str).str.removeprefix("campus:")
     campus["campus_name"] = campus["name"]
     campus["lat"] = campus["lat"].round(5)

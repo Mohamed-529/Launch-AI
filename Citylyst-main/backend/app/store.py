@@ -30,7 +30,7 @@ class RegionData:
     poi_counts: dict[str, dict[str, int]] = field(default_factory=dict)
     # h3_index → anchor rows in that cell (every anchor, same set the features counted)
     anchors_by_cell: dict[str, list[tuple]] = field(default_factory=dict)
-    # Minimum wage of the region ({umk_idr, year, source}) and the pilot city's, for the cost assumptions.
+    # Minimum wage of the region ({minimum_wage_inr, year, source}) and the pilot city's, for the cost assumptions.
     labor: dict = field(default_factory=dict)
     # Derived values the engine computes once per region (type coverage, wealth percentiles, featured areas).
     cache: dict = field(default_factory=dict, repr=False, compare=False)
@@ -49,7 +49,7 @@ class RegionData:
 
 
 def _data_dir() -> Path:
-    path = get_settings().citylyst_data_dir
+    path = get_settings().launchgrid_data_dir
     return path if path.is_absolute() else (BACKEND_DIR / path).resolve()
 
 
@@ -88,10 +88,10 @@ def _load_region(api_dir: Path) -> RegionData:
 @lru_cache
 def get_regions() -> dict[str, RegionData]:
     """Every built region. Regions whose readiness is `limited_data` are still served (with warnings from
-    the engine and agent) unless CITYLYST_HIDE_LIMITED_REGIONS is set, e.g. for a public demo."""
+    the engine and agent) unless LAUNCHGRID_HIDE_LIMITED_REGIONS is set, e.g. for a public demo."""
     settings = get_settings()
-    hide_limited = settings.citylyst_hide_limited_regions
-    ensure_artifacts(_data_dir(), settings.citylyst_artifacts_url, settings.citylyst_artifacts_sha256)
+    hide_limited = settings.launchgrid_hide_limited_regions
+    ensure_artifacts(_data_dir(), settings.launchgrid_artifacts_url, settings.launchgrid_artifacts_sha256)
     regions = {}
     for api_dir in sorted(_data_dir().glob("*/api")):
         if (api_dir / "manifest.json").exists():

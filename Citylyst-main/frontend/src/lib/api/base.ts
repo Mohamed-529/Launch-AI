@@ -1,8 +1,8 @@
 /**
- * Which Citylyst API the browser talks to, decided by where the page itself is served from:
+ * Which LaunchGrid API the browser talks to, decided by where the page itself is served from:
  *
  *   page on localhost, 127.x.x.x, [::1] or *.localhost  → the local backend
- *   page anywhere else (Vercel production and previews) → NEXT_PUBLIC_API_BASE_URL (the hosted API)
+ *   page anywhere else (production and preview hosts)   → NEXT_PUBLIC_API_BASE_URL (the hosted API)
  *
  * Local testing never spends the hosted backend, and an online page never reaches for a laptop.
  *

@@ -1,4 +1,4 @@
-"""Two answers to the test report: "dekat kampus" now narrows the search, and "what drives demand here" no longer
+"""Two answers to the test report: "near campus" now narrows the search, and "what drives demand here" no longer
 reads landmarks the business has no link to (48 hotels for a tutoring centre) as its customers."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from app.schemas import UserProfile
 from app.store import get_regions
 
 pytestmark = pytest.mark.skipif(
-    "surabaya" not in get_regions(), reason="run `citylyst-pipeline run --region surabaya --steps all` first"
+    "chennai" not in get_regions(), reason="run `launchgrid-pipeline run --region chennai --steps all` first"
 )
 
 
@@ -29,7 +29,7 @@ def fast_pacing(monkeypatch):
 
 
 def _run(client: TestClient, **body) -> tuple[dict, list[dict]]:
-    payload = {"mode": "recommend", "city": "surabaya", "budget_idr": 30_000_000, "data_mode": "live", **body}
+    payload = {"mode": "recommend", "city": "chennai", "budget_inr": 30_000_000, "data_mode": "live", **body}
     events, current = [], None
     with client.stream("POST", "/agent/run", json=payload) as response:
         assert response.status_code == 200
@@ -42,9 +42,9 @@ def _run(client: TestClient, **body) -> tuple[dict, list[dict]]:
     return events[-1][1], steps
 
 
-# ------------------------------------------------------------------------------------------ dekat kampus
+# ------------------------------------------------------------------------------------------ near campus
 def test_near_campus_means_near_a_main_campus_and_is_a_real_narrowing():
-    region = get_regions()["surabaya"]
+    region = get_regions()["chennai"]
     near = engine.near_anchor_cells(region, "campus")
     # Faculty buildings and admissions offices count as campuses too; "near any" covered 63 % of the city.
     assert 0 < len(near) < 0.5 * len(region.cells)
@@ -52,7 +52,7 @@ def test_near_campus_means_near_a_main_campus_and_is_a_real_narrowing():
 
 
 def test_near_campus_keeps_only_spots_near_a_campus(client):
-    region = get_regions()["surabaya"]
+    region = get_regions()["chennai"]
     near = engine.near_anchor_cells(region, "campus")
     result, steps = _run(client, near_anchor_type="campus")
     assert result["recommendations"]
@@ -62,7 +62,7 @@ def test_near_campus_keeps_only_spots_near_a_campus(client):
 
 
 def test_near_campus_is_read_from_the_sentence_unless_the_request_says_otherwise(client):
-    text = "Saya punya modal 30 juta, mau buka usaha dekat kampus di Surabaya"
+    text = "I have ₹10 lakh capital, want to open a business near a campus in Chennai"
     from_text, _ = _run(client, query_text=text)
     explicit, _ = _run(client, near_anchor_type="campus")
     assert [r["id"] for r in from_text["recommendations"]] == [r["id"] for r in explicit["recommendations"]]
@@ -84,7 +84,7 @@ def _factors(region_id: str, business_id: str) -> tuple[list[dict], list[dict]]:
 
 
 def test_unrelated_landmarks_read_as_a_busy_area_not_as_customers():
-    raw, shown = _factors("surabaya", "tutoring")
+    raw, shown = _factors("chennai", "tutoring")
     labels = [f["factor"] for f in shown]
     assert "Hotels within 1 km" in [f["factor"] for f in raw]
     assert "Hotels within 1 km" not in labels and engine.BUSY_AREA_FACTOR in labels
@@ -97,6 +97,6 @@ def test_unrelated_landmarks_read_as_a_busy_area_not_as_customers():
 
 def test_landmarks_the_business_names_keep_their_own_names():
     # A laundry names campuses, hospitals and hotels as anchors: nothing is merged.
-    raw, shown = _factors("surabaya", "laundry")
+    raw, shown = _factors("chennai", "laundry")
     assert engine.BUSY_AREA_FACTOR not in [f["factor"] for f in shown]
     assert shown == raw
