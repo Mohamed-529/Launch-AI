@@ -919,7 +919,7 @@ export function BlueprintDocument() {
                     <p className="mt-1 font-mono text-[13px] font-semibold text-ink">
                       {fieldFindings?.actual_monthly_rent_inr !== null && fieldFindings?.actual_monthly_rent_inr !== undefined
                         ? formatInr(fieldFindings.actual_monthly_rent_inr)
-                        : "Rp ______________ / mo"}
+                        : "₹ ______________ / mo"}
                     </p>
                   </div>
                   <div>
